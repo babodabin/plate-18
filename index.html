@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- 전체화면 A(아래 우선): 아래에 누르는 버튼이 있어서. 바꾸면 홈 화면에 다시 추가해야 반영 -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#a9ddff">
+<meta name="apple-mobile-web-app-title" content="Plate 18">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Plate 18</title>
+<style>
+  :root{ --sky:#a9ddff; --ink:#1d2a3a; --panel:#f4f7fb; --green:#17803f; --red:#e5383b; --blue:#2f6fed; --yellow:#ffcf33; --line:#d5deea; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+  #app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+
+  /* ---------- 도로 장면 ---------- */
+  #scene{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:linear-gradient(#a9ddff,#e2f4ff 52%)}
+  .sun{position:absolute;right:13%;top:calc(env(safe-area-inset-top) + 74px);width:44px;height:44px;border-radius:50%;background:#fff3b8;box-shadow:0 0 0 10px rgba(255,243,184,.45)}
+  .hills{position:absolute;left:0;right:0;top:30%;height:24%;width:100%}
+  .ground{position:absolute;left:0;right:0;top:52%;bottom:0;background:#8fd07a;overflow:hidden;perspective:170px;perspective-origin:50% 0}
+  .road{position:absolute;left:50%;top:0;width:300px;height:900px;margin-left:-150px;transform-origin:50% 0;transform:rotateX(62deg);
+    background:#59626e;border:solid #fff;border-width:0 5px;overflow:hidden}
+  /* 차선은 transform으로만 움직임 (화면을 다시 칠하지 않아 발열이 적음) */
+  .road i{position:absolute;left:0;right:0;top:-120px;bottom:0;animation:drive .75s linear infinite;
+    background:repeating-linear-gradient(180deg,#fff 0 50px,transparent 50px 120px) 93px 0/5px 120px repeat-y,
+      repeating-linear-gradient(180deg,#fff 0 50px,transparent 50px 120px) 192px 0/5px 120px repeat-y}
+  #scene.fast .road i{animation-duration:.28s}
+  #scene.stop .road i,#scene.stop .bob{animation-play-state:paused!important}
+  @keyframes drive{to{transform:translateY(120px)}}
+
+  /* 위쪽 표지판 */
+  #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;z-index:4}
+  .stat{min-width:78px;background:#137a45;color:#fff;border:2px solid #fff;border-radius:9px;padding:4px 10px 5px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+  .stat b{display:block;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat span{font-size:10px;font-weight:700;letter-spacing:.06em}
+  .sign{width:74px;height:74px;border-radius:50%;background:#fff;border:9px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:33px;font-weight:900;letter-spacing:-.04em;box-shadow:0 3px 8px rgba(0,0,0,.22)}
+  .sign.hit{animation:hit .5s}
+  @keyframes hit{40%{transform:scale(1.25)}}
+
+  /* 앞차 */
+  #car{position:absolute;left:50%;bottom:5%;width:min(66%,270px);z-index:3;transform:translateX(-50%);transform-origin:50% 100%}
+  #car svg{display:block;width:100%;overflow:visible}
+  #car .bob{animation:bob .5s ease-in-out infinite alternate}
+  @keyframes bob{to{transform:translateY(-1.5px)}}
+  #car.come{animation:come .75s cubic-bezier(.2,.75,.3,1) both}
+  #car.pass{animation:pass .7s cubic-bezier(.5,0,.9,.6) both}
+  @keyframes come{from{transform:translate(-50%,-105px) scale(.12);opacity:0}25%{opacity:1}to{transform:translateX(-50%)}}
+  @keyframes pass{30%{transform:translate(-88%,0) scale(1.05)}to{transform:translate(-190%,150px) scale(1.9)}}
+  #pop{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:30px;font-weight:900;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;z-index:5;opacity:0;pointer-events:none}
+  #pop.show{animation:pop 1s both}
+  @keyframes pop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px)}}
+
+  /* ---------- 카드 ---------- */
+  #desk{flex:0 0 auto;padding:12px 14px 0;background:var(--panel);position:relative;z-index:6}
+  #cards{display:flex;justify-content:center;gap:10px;height:92px}
+  .card{position:relative;flex:0 1 82px;height:92px;border-radius:16px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;touch-action:none;cursor:grab}
+  .card.long{font-size:29px}
+  .card.xlong{font-size:21px}
+  .card.new{animation:born .28s cubic-bezier(.3,1.6,.6,1) both}
+  @keyframes born{from{transform:scale(.4);opacity:0}}
+  .card.pick{border-color:var(--blue);box-shadow:0 4px 0 var(--blue);background:#eaf1ff}
+  .card.over{border-color:var(--yellow);box-shadow:0 0 0 5px var(--yellow);background:#fff8dc}
+  .card.drag{z-index:20;box-shadow:0 14px 22px rgba(20,40,70,.28);border-color:var(--blue);cursor:grabbing;transition:none}
+  .card.back{transition:transform .2s}
+  #cards.shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:25px;line-height:1.05}
+  .frac i{font-style:normal}
+  .frac i+i{border-top:3px solid currentColor;padding:1px 5px 0}
+
+  /* 지금 하는 계산 줄 */
+  #line{height:44px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  #line .hint{font-size:14px;font-weight:600;color:#56657a}
+  #line .slot{width:30px;height:30px;border-radius:8px;border:2px dashed #9db0c8}
+  #line .bad{color:var(--red)}
+  #swap{height:44px;min-width:52px;padding:0 12px;margin-left:6px;border-radius:18px;background:#e3eaf4;font-size:17px;font-weight:800}
+
+  /* ---------- 아래 고정 버튼 ---------- */
+  #bottom{flex:0 0 auto;background:var(--panel);padding:0 14px calc(env(safe-area-inset-bottom) + 12px);z-index:6}
+  .tools{display:flex;gap:8px;margin-bottom:10px}
+  .tools button{flex:1;height:44px;border-radius:12px;background:#e3eaf4;font-size:14px;font-weight:700}
+  .tools #no{flex:1.5;background:#ffe3e3;color:#b3202a}
+  .tools button:disabled{opacity:.4}
+  .ops{display:flex;gap:10px}
+  .ops button{flex:1;height:66px;border-radius:18px;background:#dbe3ee;color:#93a3b7;font-size:36px;font-weight:700;line-height:1;transition:background .12s,color .12s,transform .08s}
+  .ops.on button:not(:disabled){background:var(--blue);color:#fff;box-shadow:0 4px 0 #1d4fb5}
+  .ops.on button:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #1d4fb5}
+
+  /* 첫 화면 */
+  #start{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;
+    padding:0 28px calc(env(safe-area-inset-bottom) + 34px);background:linear-gradient(rgba(169,221,255,0) 40%,#f4f7fb 62%)}
+  #start h1{margin:0;font-size:40px;font-weight:900;letter-spacing:-.03em}
+  #start p{margin:0;font-size:16px;line-height:1.5;text-align:center;color:#40526a}
+  #play{width:100%;max-width:340px;height:62px;border-radius:31px;background:var(--green);color:#fff;font-size:21px;font-weight:800;box-shadow:0 5px 0 #0f5f2e}
+  #ver{font-size:13px;color:#56657a;min-height:44px;padding:0 20px}
+  #log{margin:0;max-height:120px;overflow-y:auto;font:12px/1.5 system-ui,sans-serif;color:#40526a;white-space:pre-wrap;text-align:center}
+  .hidden{display:none!important}
+  #num{position:absolute;left:8px;bottom:5px;z-index:4;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+  @media (max-height:640px){ .sign{width:60px;height:60px;font-size:27px;border-width:7px} #cards,.card{height:76px} .ops button{height:54px}  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene">
+    <div class="sun"></div>
+    <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 100V62Q60 18 130 58T260 46T400 60V100Z" fill="#7cc4a0"/><path d="M0 100V80Q90 48 190 80T400 76V100Z" fill="#8fd07a"/></svg>
+    <div class="ground"><div class="road"><i></i></div></div>
+    <div id="hud">
+      <div class="stat"><b id="solved">0</b><span>CARS</span></div>
+      <div class="sign" id="sign">18</div>
+      <div class="stat"><b id="streak">0</b><span>STREAK</span></div>
+    </div>
+    <div id="car"></div>
+    <div id="pop"></div>
+    <div id="num"></div>
+  </div>
+  <div id="desk">
+    <div id="cards"></div>
+    <div id="line"></div>
+  </div>
+  <div id="bottom">
+    <div class="tools">
+      <button id="undo">↶ UNDO</button>
+      <button id="reset">RESET</button>
+      <button id="no">IMPOSSIBLE!</button>
+    </div>
+    <div class="ops" id="ops">
+      <button data-op="+" aria-label="plus">+</button>
+      <button data-op="-" aria-label="minus">−</button>
+      <button data-op="*" aria-label="times">×</button>
+      <button data-op="/" aria-label="divide">÷</button>
+    </div>
+  </div>
+  <div id="start">
+    <h1>PLATE 18</h1>
+    <p>Make <b>18</b> from the four numbers<br>on the car in front of you.</p>
+    <button id="play">DRIVE</button>
+    <button id="ver"></button>
+    <pre id="log" class="hidden"></pre>
+  </div>
+</div>
+<script src="version.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

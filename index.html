@@ -7,34 +7,40 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- 전체화면 A(아래 우선): 아래에 누르는 버튼이 있어서. 바꾸면 홈 화면에 다시 추가해야 반영 -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#a9ddff">
+<meta name="theme-color" content="#6fc1f7">
 <meta name="apple-mobile-web-app-title" content="Plate 18">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Plate 18</title>
 <style>
-  :root{ --sky:#a9ddff; --ink:#1d2a3a; --panel:#f4f7fb; --green:#17803f; --red:#e5383b; --blue:#2f6fed; --yellow:#ffcf33; --line:#d5deea; }
+  :root{ --sky:#6fc1f7; --ink:#1d2a3a; --panel:#f4f7fb; --green:#17803f; --red:#e5383b; --blue:#2f6fed; --yellow:#ffcf33; --line:#d5deea; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);
-    font-family:-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:none}
+    font-family:ui-rounded,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:none}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
   #app{position:fixed;inset:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
 
   /* ---------- 도로 장면 ---------- */
-  #scene{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:linear-gradient(#a9ddff,#e2f4ff 52%)}
-  .sun{position:absolute;right:13%;top:calc(env(safe-area-inset-top) + 74px);width:44px;height:44px;border-radius:50%;background:#fff3b8;box-shadow:0 0 0 10px rgba(255,243,184,.45)}
-  .hills{position:absolute;left:0;right:0;top:30%;height:24%;width:100%}
-  .ground{position:absolute;left:0;right:0;top:52%;bottom:0;background:#8fd07a;overflow:hidden;perspective:170px;perspective-origin:50% 0}
-  .road{position:absolute;left:50%;top:0;width:300px;height:900px;margin-left:-150px;transform-origin:50% 0;transform:rotateX(62deg);
-    background:#59626e;border:solid #fff;border-width:0 5px;overflow:hidden}
-  /* 차선은 transform으로만 움직임 (화면을 다시 칠하지 않아 발열이 적음) */
-  .road i{position:absolute;left:0;right:0;top:-120px;bottom:0;animation:drive .75s linear infinite;
-    background:repeating-linear-gradient(180deg,#fff 0 50px,transparent 50px 120px) 93px 0/5px 120px repeat-y,
-      repeating-linear-gradient(180deg,#fff 0 50px,transparent 50px 120px) 192px 0/5px 120px repeat-y}
-  #scene.fast .road i{animation-duration:.28s}
-  #scene.stop .road i,#scene.stop .bob{animation-play-state:paused!important}
-  @keyframes drive{to{transform:translateY(120px)}}
+  #scene{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:linear-gradient(#6fc1f7,#b9e3fb 30%,#fdf3dc 50%)}
+  .sun{position:absolute;right:12%;top:calc(env(safe-area-inset-top) + 78px);width:46px;height:46px;border-radius:50%;background:radial-gradient(#fffbe0,#ffe58a);box-shadow:0 0 34px 14px rgba(255,236,160,.7)}
+  .far{position:absolute;left:0;top:14%;width:100%;height:36.2%}
+  .ground{position:absolute;left:0;right:0;top:50%;bottom:0;background:linear-gradient(#a5d98a,#6cbb58 55%,#55a648);overflow:hidden;perspective:120px;perspective-origin:50% 0}
+  .road{position:absolute;left:50%;top:0;width:200px;height:420px;margin-left:-100px;transform-origin:50% 0;transform:rotateX(62deg);
+    background:linear-gradient(90deg,#d9cfae 0 7px,#fff 7px 9.5px,#4d5663 9.5px 190.5px,#fff 190.5px 193px,#d9cfae 193px);overflow:hidden}
+  .haze{position:absolute;left:0;right:0;top:50%;height:16%;background:linear-gradient(rgba(253,243,220,.75),rgba(253,243,220,0))}
+  /* 차선·나무는 transform으로만 움직임 (화면을 다시 칠하지 않아 발열이 적음) */
+  .road i{position:absolute;left:0;right:0;top:-40px;bottom:0;animation:drive .5s linear infinite;
+    background:repeating-linear-gradient(180deg,#fff 0 15px,transparent 15px 40px) 68px 0/2.5px 40px repeat-y,
+      repeating-linear-gradient(180deg,#fff 0 15px,transparent 15px 40px) 129.5px 0/2.5px 40px repeat-y}
+  #scene.fast .road i{animation-duration:.2s}
+  .side{position:absolute;left:50%;top:50%;width:0;height:0}
+  .side svg{position:absolute;left:-40px;bottom:0;width:80px;height:110px;overflow:visible;transform-origin:50% 100%;opacity:0;animation:treeL 4.2s cubic-bezier(.75,.02,.95,.5) infinite}
+  .side svg.r{animation-name:treeR}
+  #scene.stop .road i,#scene.stop .bob,#scene.stop .side svg{animation-play-state:paused!important}
+  @keyframes drive{to{transform:translateY(40px)}}
+  @keyframes treeL{0%{opacity:0;transform:translate(-112px,3px) scale(.13)}6%{opacity:1}100%{opacity:1;transform:translate(-560px,250px) scale(2.1)}}
+  @keyframes treeR{0%{opacity:0;transform:translate(112px,3px) scale(.13)}6%{opacity:1}100%{opacity:1;transform:translate(560px,250px) scale(2.1)}}
 
   /* 위쪽 표지판 */
   #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;z-index:4}
@@ -44,6 +50,17 @@
   .sign{width:74px;height:74px;border-radius:50%;background:#fff;border:9px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:33px;font-weight:900;letter-spacing:-.04em;box-shadow:0 3px 8px rgba(0,0,0,.22)}
   .sign.hit{animation:hit .5s}
   @keyframes hit{40%{transform:scale(1.25)}}
+
+  #garageBtn{position:relative;min-height:48px}
+  #garageBtn.fresh::after{content:"";position:absolute;right:-6px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--red);border:2px solid #fff}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .lv{background:rgba(29,42,58,.82);color:#fff;border-radius:9px;padding:3px 9px 5px;font-size:11px;font-weight:800;letter-spacing:.04em;text-align:center}
+  .lv u{display:block;width:62px;height:4px;margin-top:2px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+  .lv s{display:block;height:100%;background:var(--yellow)}
+  .siren{animation:blink .7s steps(1) infinite}
+  .siren.b{animation-delay:-.35s}
+  @keyframes blink{50%{opacity:.25}}
+  #scene.stop .siren,#garage .siren{animation:none}
 
   /* 앞차 */
   #car{position:absolute;left:50%;bottom:5%;width:min(66%,270px);z-index:3;transform:translateX(-50%);transform-origin:50% 100%}
@@ -55,45 +72,77 @@
   @keyframes come{from{transform:translate(-50%,-105px) scale(.12);opacity:0}25%{opacity:1}to{transform:translateX(-50%)}}
   @keyframes pass{30%{transform:translate(-88%,0) scale(1.05)}to{transform:translate(-190%,150px) scale(1.9)}}
   #pop{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:30px;font-weight:900;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;z-index:5;opacity:0;pointer-events:none}
+  #pop small{display:block;font-size:19px;color:#ffe37a}
   #pop.show{animation:pop 1s both}
   @keyframes pop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px)}}
 
   /* ---------- 카드 ---------- */
-  #desk{flex:0 0 auto;padding:12px 14px 0;background:var(--panel);position:relative;z-index:6}
-  #cards{display:flex;justify-content:center;gap:10px;height:92px}
-  .card{position:relative;flex:0 1 82px;height:92px;border-radius:16px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 var(--line);
-    display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;touch-action:none;cursor:grab}
-  .card.long{font-size:29px}
-  .card.xlong{font-size:21px}
+  #desk{flex:0 0 auto;padding:8px 12px 7px;background:var(--panel);position:relative;z-index:6}
+  #bar{display:flex;align-items:center;gap:8px;height:50px;margin-bottom:8px}
+  #undo{flex:0 0 52px;height:46px;border-radius:14px;background:#dfe7f1;font-size:25px;font-weight:700;line-height:1}
+  #undo:disabled{opacity:.35}
+  #no{flex:0 0 auto;height:46px;padding:0 11px;border-radius:14px;background:#ffe0e0;color:#a91b26;font-size:12.5px;font-weight:800}
+  #cards{display:flex;justify-content:center;gap:9px;height:110px}
+  .card{position:relative;flex:0 1 98px;height:110px;border-radius:20px;background:linear-gradient(#fff,#f1f5fa);border:2px solid #c9d4e2;box-shadow:0 5px 0 #c3cfde;
+    display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;touch-action:none;cursor:pointer}
+  .card.long{font-size:38px}
+  .card.xlong{font-size:25px}
   .card.new{animation:born .28s cubic-bezier(.3,1.6,.6,1) both}
   @keyframes born{from{transform:scale(.4);opacity:0}}
-  .card.pick{border-color:var(--blue);box-shadow:0 4px 0 var(--blue);background:#eaf1ff}
+  .card.pick{border-color:#1d4fb5;box-shadow:0 5px 0 #1d4fb5;background:var(--blue);color:#fff}
   .card.over{border-color:var(--yellow);box-shadow:0 0 0 5px var(--yellow);background:#fff8dc}
   .card.drag{z-index:20;box-shadow:0 14px 22px rgba(20,40,70,.28);border-color:var(--blue);cursor:grabbing;transition:none}
   .card.back{transition:transform .2s}
   #cards.shake{animation:shake .4s}
   @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
-  .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:25px;line-height:1.05}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:34px;line-height:1.05}
   .frac i{font-style:normal}
   .frac i+i{border-top:3px solid currentColor;padding:1px 5px 0}
 
   /* 지금 하는 계산 줄 */
-  #line{height:44px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-  #line .hint{font-size:14px;font-weight:600;color:#56657a}
+  #line{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:23px;font-weight:800;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums}
+  #line .tight{font-size:17px}
+  #line .hint{font-size:13.5px;font-weight:600;color:#56657a}
   #line .slot{width:30px;height:30px;border-radius:8px;border:2px dashed #9db0c8}
   #line .bad{color:var(--red)}
-  #swap{height:44px;min-width:52px;padding:0 12px;margin-left:6px;border-radius:18px;background:#e3eaf4;font-size:17px;font-weight:800}
+  #swap{height:44px;min-width:52px;padding:0 12px;margin-left:2px;border-radius:14px;background:#dfe7f1;font-size:17px;font-weight:800}
 
   /* ---------- 아래 고정 버튼 ---------- */
-  #bottom{flex:0 0 auto;background:var(--panel);padding:0 14px calc(env(safe-area-inset-bottom) + 12px);z-index:6}
-  .tools{display:flex;gap:8px;margin-bottom:10px}
-  .tools button{flex:1;height:44px;border-radius:12px;background:#e3eaf4;font-size:14px;font-weight:700}
-  .tools #no{flex:1.5;background:#ffe3e3;color:#b3202a}
-  .tools button:disabled{opacity:.4}
-  .ops{display:flex;gap:10px}
-  .ops button{flex:1;height:66px;border-radius:18px;background:#dbe3ee;color:#93a3b7;font-size:36px;font-weight:700;line-height:1;transition:background .12s,color .12s,transform .08s}
-  .ops.on button:not(:disabled){background:var(--blue);color:#fff;box-shadow:0 4px 0 #1d4fb5}
-  .ops.on button:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #1d4fb5}
+  #bottom{flex:0 0 auto;background:var(--panel);padding:9px 12px calc(env(safe-area-inset-bottom) + 14px);z-index:6}
+  .ops{display:flex;gap:9px}
+  .ops button{--c:#2f74e6;flex:1;height:74px;border-radius:22px;background:var(--c);color:#fff;font-size:44px;font-weight:700;line-height:1;box-shadow:inset 0 -6px 0 rgba(10,16,32,.2);transition:transform .08s}
+  .ops [data-op="+"]{--c:#1f9a5c}.ops [data-op="-"]{--c:#ea7d14}.ops [data-op="/"]{--c:#8a5ad8}
+  .ops button:active{transform:scale(.94)}
+  .ops button.on{background:#fff;color:var(--c);box-shadow:inset 0 0 0 5px var(--c)}
+  .ops.call button{animation:call .9s ease-in-out infinite alternate}
+  @keyframes call{to{transform:translateY(-4px)}}
+  .ghost{position:fixed!important;z-index:30;pointer-events:none;margin:0}
+
+  /* 차고 */
+  #garage{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:#e9eef5}
+  #garage header{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px 6px;background:#137a45;color:#fff}
+  #garage h2{margin:0;font-size:20px;font-weight:900}
+  #garage header p{margin:1px 0 0;font-size:13px}
+  #gback{width:48px;height:48px;font-size:36px;line-height:1}
+  #grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding:12px 12px calc(env(safe-area-inset-bottom) + 20px)}
+  .cell{position:relative;min-width:0;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 4px 9px;touch-action:pan-y;display:block}
+  .cell svg{display:block;width:88%;margin:0 auto 3px}
+  .cell b{display:block;font-size:11.5px;font-weight:800;white-space:nowrap}
+  .cell span{font-size:12px;color:#56657a;font-weight:700}
+  .cell.r1{border-color:#8fb4f7}.cell.r2{border-color:#c79bf2}.cell.r3{border-color:#f0b91d;background:#fffaea}
+  .none svg{filter:brightness(0);opacity:.2}
+  .cell em{position:absolute;right:-4px;top:-6px;background:var(--red);color:#fff;font-size:10px;font-style:normal;font-weight:800;padding:3px 7px;border-radius:9px}
+  #detail{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,32,48,.6)}
+  #dbox{width:100%;max-width:330px;background:#fff;border-radius:22px;padding:18px 18px 16px;text-align:center}
+  #dbox>i{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.08em;color:#56657a}
+  #dbox>svg{display:block;width:72%;margin:0 auto}
+  #dbox h2{font-size:23px;margin-top:4px}
+  #dbox p{margin:4px 0 10px;font-size:15px;color:#40526a}
+  .dots{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px}
+  .dots button{height:46px;display:flex;align-items:center;justify-content:center}
+  .dots s{width:30px;height:30px;border-radius:50%;border:2px solid #b9c4d2;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;font-weight:800;color:#7b8a9e}
+  .dots .on s{outline:3px solid var(--blue);outline-offset:2px}
+  #dclose{width:100%;height:50px;border-radius:25px;background:var(--green);color:#fff;font-size:17px;font-weight:800}
 
   /* 첫 화면 */
   #start{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;
@@ -101,22 +150,34 @@
   #start h1{margin:0;font-size:40px;font-weight:900;letter-spacing:-.03em}
   #start p{margin:0;font-size:16px;line-height:1.5;text-align:center;color:#40526a}
   #play{width:100%;max-width:340px;height:62px;border-radius:31px;background:var(--green);color:#fff;font-size:21px;font-weight:800;box-shadow:0 5px 0 #0f5f2e}
+  #garage2{width:100%;max-width:340px;height:50px;border-radius:25px;background:#dfe7f1;font-size:16px;font-weight:800}
   #ver{font-size:13px;color:#56657a;min-height:44px;padding:0 20px}
   #log{margin:0;max-height:120px;overflow-y:auto;font:12px/1.5 system-ui,sans-serif;color:#40526a;white-space:pre-wrap;text-align:center}
   .hidden{display:none!important}
   #num{position:absolute;left:8px;bottom:5px;z-index:4;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
-  @media (max-height:640px){ .sign{width:60px;height:60px;font-size:27px;border-width:7px} #cards,.card{height:76px} .ops button{height:54px}  }
+  @media (max-height:720px){ #car{width:200px} #start{gap:9px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(rgba(169,221,255,0) 36%,#f4f7fb 58%)} #start h1{font-size:30px} #start p{font-size:15px;line-height:1.35} #play{height:56px} }
+  @media (max-height:720px){ .card,#cards{height:92px} .card{font-size:48px} .ops button{height:64px} #bottom{padding-top:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)} }
+  @media (max-height:600px){ .sign{width:58px;height:58px;font-size:26px;border-width:7px} .card,#cards{height:74px} .ops button{height:54px} }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="scene">
     <div class="sun"></div>
-    <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 100V62Q60 18 130 58T260 46T400 60V100Z" fill="#7cc4a0"/><path d="M0 100V80Q90 48 190 80T400 76V100Z" fill="#8fd07a"/></svg>
+    <svg class="far" viewBox="0 0 400 150" preserveAspectRatio="none">
+      <g fill="#fff"><path d="M30 34q2-13 16-12q6-13 20-8q12-6 18 7q13 0 13 13Z" opacity=".9"/><path d="M236 58q2-9 12-9q5-9 15-5q9-3 13 6q10 0 10 8Z" opacity=".75"/></g>
+      <path d="M0 150V112Q50 70 104 104T214 92T318 98T400 84V150Z" fill="#9cc9dd"/>
+      <g fill="#8fb4cb"><path d="M120 150V96h16V80h20v70ZM160 150V88h14v62ZM178 150V64h7l4-10 4 10h7v86ZM204 150V84h20v66ZM228 150V98h14V90h14v60Z"/></g>
+      <path d="M124 102h8v3h-8zM124 112h8v3h-8zM141 88h10v3h-10zM141 98h10v3h-10zM141 108h10v3h-10zM184 74h10v3h-10zM184 84h10v3h-10zM184 94h10v3h-10zM184 104h10v3h-10zM208 92h12v3h-12zM208 102h12v3h-12zM232 106h20v3h-20z" fill="#dff0f8" opacity=".8"/>
+      <path d="M0 150V126Q46 96 96 124T196 134T300 122T400 116V150Z" fill="#74bb78"/>
+      <path d="M0 150V140Q70 122 140 142T270 140T400 132V150Z" fill="#8fd07a"/>
+    </svg>
     <div class="ground"><div class="road"><i></i></div></div>
+    <div class="haze"></div>
+    <div class="side"><svg class="l" style="animation-delay:0s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><circle cx="40" cy="42" r="32" fill="#3f9a4b"/><circle cx="24" cy="56" r="20" fill="#358a42"/><circle cx="56" cy="56" r="20" fill="#358a42"/><circle cx="32" cy="32" r="15" fill="#62b963"/></svg><svg class="r" style="animation-delay:-0.7s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><path d="M40 2L62 44H52L70 82H10L28 44H18Z" fill="#2c7f4f"/><path d="M40 2L50 22L40 82H10L28 44H18Z" fill="#46a066"/></svg><svg class="l" style="animation-delay:-1.4s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><path d="M40 2L62 44H52L70 82H10L28 44H18Z" fill="#2c7f4f"/><path d="M40 2L50 22L40 82H10L28 44H18Z" fill="#46a066"/></svg><svg class="r" style="animation-delay:-2.1s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><circle cx="40" cy="42" r="32" fill="#3f9a4b"/><circle cx="24" cy="56" r="20" fill="#358a42"/><circle cx="56" cy="56" r="20" fill="#358a42"/><circle cx="32" cy="32" r="15" fill="#62b963"/></svg><svg class="l" style="animation-delay:-2.8s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><circle cx="40" cy="42" r="32" fill="#3f9a4b"/><circle cx="24" cy="56" r="20" fill="#358a42"/><circle cx="56" cy="56" r="20" fill="#358a42"/><circle cx="32" cy="32" r="15" fill="#62b963"/></svg><svg class="r" style="animation-delay:-3.5s" viewBox="0 0 80 110"><ellipse cx="40" cy="108" rx="30" ry="5" fill="#0a1020" opacity=".18"/><rect x="35" y="72" width="10" height="36" rx="3" fill="#8a5b34"/><circle cx="40" cy="42" r="32" fill="#3f9a4b"/><circle cx="24" cy="56" r="20" fill="#358a42"/><circle cx="56" cy="56" r="20" fill="#358a42"/><circle cx="32" cy="32" r="15" fill="#62b963"/></svg></div>
     <div id="hud">
-      <div class="stat"><b id="solved">0</b><span>CARS</span></div>
-      <div class="sign" id="sign">18</div>
+      <button class="stat" id="garageBtn"><b id="owned">0</b><span>GARAGE ›</span></button>
+      <div class="mid"><div class="sign" id="sign">18</div><div class="lv"><span id="lv"></span><u><s id="lvbar"></s></u></div></div>
       <div class="stat"><b id="streak">0</b><span>STREAK</span></div>
     </div>
     <div id="car"></div>
@@ -124,15 +185,14 @@
     <div id="num"></div>
   </div>
   <div id="desk">
-    <div id="cards"></div>
-    <div id="line"></div>
-  </div>
-  <div id="bottom">
-    <div class="tools">
-      <button id="undo">↶ UNDO</button>
-      <button id="reset">RESET</button>
+    <div id="bar">
+      <button id="undo" aria-label="undo">↶</button>
+      <div id="line"></div>
       <button id="no">IMPOSSIBLE!</button>
     </div>
+    <div id="cards"></div>
+  </div>
+  <div id="bottom">
     <div class="ops" id="ops">
       <button data-op="+" aria-label="plus">+</button>
       <button data-op="-" aria-label="minus">−</button>
@@ -144,11 +204,19 @@
     <h1>PLATE 18</h1>
     <p>Make <b>18</b> from the four numbers<br>on the car in front of you.</p>
     <button id="play">DRIVE</button>
+    <button id="garage2">MY GARAGE</button>
     <button id="ver"></button>
     <pre id="log" class="hidden"></pre>
   </div>
+  <div id="garage" class="hidden">
+    <header><button id="gback" aria-label="back">‹</button><div><h2>MY GARAGE</h2><p id="gsum"></p></div></header>
+    <div id="grid"></div>
+    <div id="detail" class="hidden"><div id="dbox"></div></div>
+  </div>
 </div>
 <script src="version.js"></script>
+<script src="rules.js"></script>
+<script src="cars.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

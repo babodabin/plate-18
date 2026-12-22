@@ -1,7 +1,7 @@
 // 버전은 version.js 한 곳만 올림. 같은 주소의 다른 게임 캐시는 건드리지 않게 p18- 것만 지움
 importScripts('version.js');
 const CACHE = 'p18-v' + self.APP_VERSION;
-const SHELL = ['./', 'index.html', 'version.js', 'game.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const SHELL = ['./', 'index.html', 'version.js', 'rules.js', 'cars.js', 'game.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

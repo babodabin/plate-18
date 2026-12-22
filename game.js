@@ -2,93 +2,35 @@
 (function(){
 'use strict';
 const VERSION = 'v' + self.APP_VERSION;
-const TARGET = 18;                 // 목표 숫자 (나중에 10·20도 고를 수 있게 할 수 있음)
+const { TARGET, SIGN, rng, Q, calc, isTarget, solve, LEVELS, levelOf, rawDigits, makePlate, CARS, RARE, PAINTS, pickCar } = self.P18;
+const { COLORS, carSvg } = self.P18ART;
 const SAVE = 'p18-save';
 const $ = id => document.getElementById(id);
-const SIGN = { '+':'+', '-':'−', '*':'×', '/':'÷' };
-
-/* 차 번호(판 번호)로 정해지는 난수: 같은 번호면 같은 번호판·같은 차 */
-function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-  let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-/* ---------- 분수까지 정확한 계산 ---------- */
-const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
-const Q = (n, d = 1) => { const g = gcd(n, d) * (d < 0 ? -1 : 1); return { n: n / g, d: d / g }; };
-function calc(a, op, b){
-  if (op === '+') return Q(a.n * b.d + b.n * a.d, a.d * b.d);
-  if (op === '-') return Q(a.n * b.d - b.n * a.d, a.d * b.d);
-  if (op === '*') return Q(a.n * b.n, a.d * b.d);
-  return b.n === 0 ? null : Q(a.n * b.d, a.d * b.n);
-}
-const isTarget = q => q.d === 1 && q.n === TARGET;
 const less = (a, b) => a.n * b.d < b.n * a.d;
+const kind = id => CARS.find(c => c.id === id);
 
-/* 풀이 찾기: 되면 식(문자), 안 되면 null */
-function solve(digits){
-  const seen = new Set();
-  function rec(list){
-    if (list.length === 1) return isTarget(list[0].q) ? list[0].s : null;
-    const key = list.map(x => x.q.n + '/' + x.q.d).sort().join(',');
-    if (seen.has(key)) return null;
-    seen.add(key);
-    for (let i = 0; i < list.length; i++) for (let j = 0; j < list.length; j++){
-      if (i === j) continue;
-      const rest = list.filter((_, k) => k !== i && k !== j);
-      for (const op of ['+', '*', '-', '/']){
-        if (i > j && (op === '+' || op === '*')) continue;
-        const a = list[i], b = list[j], q = calc(a.q, op, b.q);
-        if (!q) continue;
-        const wrap = (x, right) => {
-          if (!x.op) return x.s;
-          const low = x.op === '+' || x.op === '-';
-          if ((op === '*' || op === '/') && low) return '(' + x.s + ')';
-          if (right && (op === '-' && low || op === '/')) return '(' + x.s + ')';
-          return x.s;
-        };
-        const r = rec([...rest, { q, op, s: wrap(a) + ' ' + SIGN[op] + ' ' + wrap(b, true) }]);
-        if (r) return r;
-      }
-    }
-    return null;
-  }
-  return rec(digits.map(d => ({ q: Q(d), s: String(d), op: '' })));
-}
-
-/* ---------- 자동차 그림 (가상 자동차, 회사 이름·로고 없음) ---------- */
-const COLORS = [['#e5484d','#b32d33'],['#3a7bea','#265bb5'],['#f3f5f8','#c5ccd6'],['#2b3442','#151b25'],['#2fa66a','#1f7c4d'],['#f08a2c','#c0661a'],['#8a63d2','#6645a8'],['#5cc3d6','#3a97a9']];
-const wheels = (y = 146) => `<ellipse cx="110" cy="${y + 20}" rx="98" ry="8" fill="rgba(0,0,0,.28)"/><rect x="24" y="${y - 12}" width="28" height="32" rx="7" fill="#20252d"/><rect x="168" y="${y - 12}" width="28" height="32" rx="7" fill="#20252d"/>`;
-const plate = (y = 112) => `<rect x="60" y="${y}" width="100" height="32" rx="5" fill="#fff" stroke="#1d2a3a" stroke-width="2.5"/><text class="plate" x="110" y="${y + 25}" text-anchor="middle" font-size="27" font-weight="800" letter-spacing="3" fill="#1d2a3a" font-family="-apple-system,system-ui,sans-serif"></text>`;
-const lamp = (x, y, w = 26, h = 14) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#ff4646" stroke="#a81f25" stroke-width="2"/>`;
-const CARS = {
-  sedan: (c, d) => `${wheels()}<path d="M56 62Q60 26 78 24H142Q160 26 164 62Z" fill="${d}"/><path d="M66 60Q69 34 82 32H138Q151 34 154 60Z" fill="#bfe3f5"/><path d="M20 78Q22 60 44 58H176Q198 60 200 78V138Q200 150 188 150H32Q20 150 20 138Z" fill="${c}"/><path d="M20 126H200V138Q200 150 188 150H32Q20 150 20 138Z" fill="${d}"/>${lamp(26, 82)}${lamp(168, 82)}${plate()}`,
-  taxi: () => `<rect x="86" y="8" width="48" height="17" rx="5" fill="#fff" stroke="#1d2a3a" stroke-width="2"/><text x="110" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#1d2a3a" font-family="system-ui,sans-serif">TAXI</text>${CARS.sedan('#ffcf33', '#d8a400')}`,
-  suv: (c, d) => `${wheels()}<path d="M36 14H184Q192 14 193 24L200 72V138Q200 150 188 150H32Q20 150 20 138V72L27 24Q28 14 36 14Z" fill="${c}"/><path d="M44 24H176L183 66H37Z" fill="#bfe3f5"/><rect x="48" y="6" width="8" height="10" fill="${d}"/><rect x="164" y="6" width="8" height="10" fill="${d}"/><rect x="40" y="4" width="140" height="5" rx="2" fill="${d}"/><path d="M20 128H200V138Q200 150 188 150H32Q20 150 20 138Z" fill="${d}"/>${lamp(24, 76, 16, 34)}${lamp(180, 76, 16, 34)}<rect x="88" y="94" width="44" height="6" rx="3" fill="${d}"/>${plate()}`,
-  van: (c, d) => `${wheels()}<path d="M34 -14H186Q198 -14 198 0V138Q198 150 186 150H34Q22 150 22 138V0Q22 -14 34 -14Z" fill="${c}"/><path d="M36 0H105V56H36ZM115 0H184V56H115Z" fill="#bfe3f5"/><path d="M110 -12V150" stroke="${d}" stroke-width="3"/><path d="M22 128H198V138Q198 150 186 150H34Q22 150 22 138Z" fill="${d}"/>${lamp(26, 68, 14, 36)}${lamp(180, 68, 14, 36)}${plate()}`,
-  bus: (c, d) => `${wheels()}<path d="M28 -44H192Q204 -44 204 -30V138Q204 150 192 150H28Q16 150 16 138V-30Q16 -44 28 -44Z" fill="${c}"/><rect x="30" y="-20" width="160" height="62" rx="8" fill="#bfe3f5"/><rect x="70" y="-38" width="80" height="13" rx="3" fill="#20252d"/><text x="110" y="-28" text-anchor="middle" font-size="10" font-weight="700" fill="#ffcf33" font-family="system-ui,sans-serif">EXPRESS</text><rect x="16" y="56" width="188" height="10" fill="${d}"/><path d="M16 128H204V138Q204 150 192 150H28Q16 150 16 138Z" fill="${d}"/>${lamp(24, 78, 18, 24)}${lamp(178, 78, 18, 24)}${plate()}`,
-  truck: (c, d) => `${wheels()}<rect x="18" y="-40" width="184" height="150" rx="5" fill="#eef2f7" stroke="#b9c4d2" stroke-width="3"/><path d="M110 -38V108M30 -20V92M190 -20V92" stroke="#b9c4d2" stroke-width="3"/><rect x="18" y="104" width="184" height="46" rx="6" fill="${c}"/><rect x="18" y="136" width="184" height="14" rx="5" fill="${d}"/>${lamp(24, 114)}${lamp(170, 114)}${plate(108)}`,
-};
-// 흔한 차는 자주, 큰 차는 가끔
-const BAG = ['sedan','sedan','sedan','suv','suv','suv','van','van','taxi','taxi','truck','bus'];
-
-function drawCar(digits, want){
-  const rand = rng(seed ^ 0x51ed27);
-  const type = want || BAG[Math.floor(rand() * BAG.length)];
-  const [c, d] = COLORS[Math.floor(rand() * COLORS.length)];
-  $('car').innerHTML = `<div class="bob"><svg viewBox="0 0 220 176">${CARS[type](c, d)}</svg></div>`;
-  $('car').querySelector('.plate').textContent = digits.join('');
+function drawCar(){
+  $('car').innerHTML = `<div class="bob"><svg viewBox="0 0 220 176">${carSvg(car[0], car[1], digits.join(''))}</svg></div>`;
 }
 
 /* ---------- 게임 상태 ---------- */
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;            // 2: 차고(garage)와 레벨이 생김
 let save = load();
-let seed = 1, digits, answer, cards, history, pair, picked, busy = true, playing = false, nextId = 1;
+let seed = 1, level = 1, car = ['sedan', 0], shownLevel = 0, digits, answer, cards, history, pair, sel = null, op = null, busy = true, playing = false, nextId = 1;
 
 /* 저장: 깨졌으면 바로 전 저장본으로. 모양이 바뀌면 migrate()에서 옮김 */
 function migrate(o){
   if (!o || typeof o !== 'object') return null;
   const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
-  return { v: SAVE_VERSION, solved: num(o.solved), best: num(o.best), streak: num(o.streak), cur: goodCar(o.cur) ? o.cur : null };
+  return { v: SAVE_VERSION, solved: num(o.solved), best: num(o.best), streak: num(o.streak), cur: goodCar(o.cur) ? o.cur : null, garage: goodGarage(o.garage) };
+}
+function goodGarage(g){
+  const out = {};
+  if (g && typeof g === 'object') for (const c of CARS){
+    const x = g[c.id];
+    if (x && Number.isInteger(x.n) && x.n > 0) out[c.id] = { n: x.n, c: Number.isInteger(x.c) ? x.c & ((1 << PAINTS) - 1) : 1, ...(x.fresh ? { fresh: 1 } : {}) };
+  }
+  return out;
 }
 function goodCar(c){
   const list = l => Array.isArray(l) && l.length > 0 && l.length <= 4 && l.every(q => Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1]) && q[1] > 0);
@@ -111,28 +53,35 @@ function store(){
 }
 const pack = l => l.map(c => [c.q.n, c.q.d]);
 const unpack = l => l.map(([n, d]) => ({ id: nextId++, q: Q(n, d), fresh: true }));
-function keepCar(){ save.cur = { seed, cards: pack(cards), history: history.map(pack) }; store(); }
+function keepCar(){ save.cur = { seed, level, car, digits, cards: pack(cards), history: history.map(pack) }; store(); }
 
-const digitsOf = sd => { const r = rng(sd); return Array.from({ length: 4 }, () => Math.floor(r() * 10)); };
 function newPlate(){
   const c = save.cur;
-  seed = c ? c.seed : (Date.now() + nextId) % 1e9;
-  digits = digitsOf(seed);
+  seed = c ? c.seed : (Date.now() + nextId * 7919) % 1e9;
+  level = levelOf(save.solved);
+  // 풀던 차가 있으면 그대로 (v0.1에서 저장한 차는 번호만 있어서 그때 방식으로 만듦)
+  digits = !c ? makePlate(seed, level) : Array.isArray(c.digits) && c.digits.length === 4 && c.digits.every(d => Number.isInteger(d) && d >= 0 && d <= 9) ? c.digits : rawDigits(rng(seed));
+  car = c && Array.isArray(c.car) && kind(c.car[0]) && COLORS[c.car[1]] ? c.car : pickCar(seed, level, save.streak);
   answer = solve(digits);
   history = c ? c.history.map(unpack) : [];
   cards = c ? unpack(c.cards) : digits.map(d => ({ id: nextId++, q: Q(d), fresh: true }));
   if (cards.length === 1 && history.length) cards = history.pop();
-  pair = null; picked = null;
+  clearPick();
   $('num').textContent = VERSION + ' · #' + seed;
 }
 function nextCar(){
   newPlate();
-  drawCar(digits);
-  const car = $('car');
-  car.className = 'come';
+  drawCar();
+  const el = $('car');
+  el.className = 'come';
   $('scene').classList.remove('fast');
-  render();
-  setTimeout(() => { car.className = ''; busy = false; keepCar(); }, 760);
+  hud(); render();
+  if (shownLevel && level > shownLevel){
+    pop('LEVEL ' + level);
+    if (level === 2) $('line').innerHTML = `<span class="hint">Some plates can't make ${TARGET}. Then press IMPOSSIBLE!</span>`;
+  } else if (kind(car[0]).rare > 1) pop(kind(car[0]).name + '!', RARE[kind(car[0]).rare]);
+  shownLevel = level;
+  setTimeout(() => { el.className = ''; busy = false; keepCar(); }, 760);
 }
 function carAway(){
   busy = true; save.cur = null; store();
@@ -140,96 +89,137 @@ function carAway(){
   $('car').className = 'pass';
   setTimeout(nextCar, 720);
 }
-function pop(text){
-  const p = $('pop'); p.textContent = text; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+function pop(text, small){
+  const p = $('pop'); p.textContent = text;
+  if (small){ const i = document.createElement('small'); i.textContent = small; p.append(i); } p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
 }
 function won(text){
   busy = true;
+  const isNew = !save.garage[car[0]], g = save.garage[car[0]] || (save.garage[car[0]] = { n: 0, c: 0, fresh: 1 });
+  g.n++; g.c |= 1 << car[1];
   save.solved++; save.streak++; save.best = Math.max(save.best, save.streak); save.cur = null; store();
   $('sign').classList.remove('hit'); void $('sign').offsetWidth; $('sign').classList.add('hit');
-  pop(text);
+  if (isNew) pop('NEW CAR!', kind(car[0]).name); else pop(text);
   hud();
-  setTimeout(carAway, 650);
+  setTimeout(carAway, isNew ? 1000 : 650);
 }
 
 /* ---------- 화면 그리기 ---------- */
 const face = q => q.d === 1 ? String(q.n).replace('-', '−') : `<span class="frac"><i>${String(q.n).replace('-', '−')}</i><i>${q.d}</i></span>`;
 const flat = q => (q.d === 1 ? String(q.n) : q.n + '/' + q.d).replace('-', '−');
-function hud(){ $('solved').textContent = save.solved; $('streak').textContent = save.streak; }
+function hud(){
+  $('owned').textContent = Object.keys(save.garage).length + '/' + CARS.length;
+  $('garageBtn').classList.toggle('fresh', Object.values(save.garage).some(g => g.fresh));
+  $('streak').textContent = save.streak;
+  const lv = levelOf(save.solved), from = LEVELS[lv - 1].from, to = LEVELS[lv] ? LEVELS[lv].from : 0;
+  $('lv').textContent = 'LEVEL ' + lv;
+  $('lvbar').style.width = (to ? (save.solved - from) / (to - from) * 100 : 100) + '%';
+}
 function render(message){
-  const box = $('cards'); box.innerHTML = '';
+  const box = $('cards');
+  const was = {}; for (const el of box.children) was[el.dataset.id] = el.getBoundingClientRect().left;
+  box.innerHTML = '';
   for (const c of cards){
     const el = document.createElement('div');
     const len = flat(c.q).length;
     el.className = 'card' + (c.q.d === 1 && len > 4 ? ' xlong' : c.q.d === 1 && len > 2 ? ' long' : '') + (c.fresh ? ' new' : '')
-      + (picked === c.id || (pair && (pair.a === c.id || pair.b === c.id)) ? ' pick' : '');
+      + (sel === c.id || (pair && (pair.a === c.id || pair.b === c.id)) ? ' pick' : '');
     el.dataset.id = c.id; el.innerHTML = face(c.q);
     c.fresh = false;
     box.append(el);
   }
-  const line = $('line'), ops = $('ops');
-  if (pair){
-    const a = find(pair.a), b = find(pair.b);
-    line.innerHTML = `<span>${flat(a.q)}</span><span class="slot"></span><span>${flat(b.q)}</span><button id="swap" aria-label="swap">⇄</button>`;
-    ops.classList.add('on');
-    ops.querySelector('[data-op="/"]').disabled = b.q.n === 0;
-  } else {
-    ops.classList.remove('on');
-    ops.querySelector('[data-op="/"]').disabled = false;
-    line.innerHTML = message || (history.length || save.solved > 2 ? '' : '<span class="hint">Drag a number onto another number</span>');
-  }
-  $('undo').disabled = $('reset').disabled = !history.length && !pair && !picked;
+  slide(box, was);
+  const box2 = '<span class="slot"></span>', a = pair ? find(pair.a) : sel ? find(sel) : null;
+  $('line').innerHTML = message ? message
+    : pair ? `<span>${flat(a.q)}</span>${box2}<span>${flat(find(pair.b).q)}</span><button id="swap" aria-label="swap">⇄</button>`
+    : a || op ? `${a ? `<span>${flat(a.q)}</span>` : box2}${op ? `<span>${SIGN[op]}</span>` : box2}${op ? box2 : ''}`
+    : history.length || save.solved > 3 ? '' : '<span class="hint">Tap a number, a sign,<br>then another number</span>';
+  for (const b of $('ops').children) b.classList.toggle('on', b.dataset.op === op);
+  $('ops').classList.toggle('call', !!pair);
+  $('undo').disabled = !history.length && !pair && !op && !sel;
   if (playing && !busy) keepCar();
+}
+/* 카드 자리가 바뀌면 미끄러지듯 옮겨 감 */
+function slide(box, was){
+  for (const el of box.children){
+    const x = was[el.dataset.id];
+    if (x === undefined) continue;
+    const dx = x - el.getBoundingClientRect().left;
+    if (Math.abs(dx) > 1) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 170, easing: 'ease-out' });
+  }
+}
+/* 먼저 고른 카드가 두 번째 카드로 날아가 합쳐짐 */
+function fly(from, to){
+  const a = $('cards').querySelector(`[data-id="${from}"]`), b = $('cards').querySelector(`[data-id="${to}"]`);
+  if (!a || !b) return;
+  const r = a.getBoundingClientRect(), t = b.getBoundingClientRect(), g = a.cloneNode(true);
+  g.className = a.className.replace(/ (drag|new|wait)/g, '') + ' ghost';
+  g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${a.offsetWidth}px;height:${a.offsetHeight}px`;
+  document.body.append(g);
+  setTimeout(() => g.remove(), 170);
+  g.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${t.left - r.left}px,${t.top - r.top}px) scale(.7)`, opacity: .2 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
 }
 const find = id => cards.find(c => c.id === id);
 
-/* ---------- 고르기와 계산 ---------- */
-function makePair(moved, target){
-  // 큰 수가 앞에 오게 (빼기·나누기가 자연스럽게), ⇄ 로 바꿀 수 있음
-  const m = find(moved), t = find(target);
-  pair = less(m.q, t.q) ? { a: target, b: moved, at: target } : { a: moved, b: target, at: target };
-  picked = null;
+/* ---------- 고르기와 계산 ----------
+   방법 1: 숫자 톡 → 기호 톡 → 숫자 톡 (바로 계산됨, 결과는 자동으로 골라져서 이어서 계산)
+   방법 2: 숫자를 다른 숫자 위로 끌기 → 기호 톡 (기호를 먼저 눌러 두면 놓자마자 계산) */
+const bigFirst = (moved, target) => less(find(moved).q, find(target).q) ? { a: target, b: moved, at: target } : { a: moved, b: target, at: target };
+function clearPick(){ pair = null; sel = null; op = null; }
+function tapCard(id){
+  if (pair){ pair = null; sel = id; }
+  else if (sel && op){ if (sel !== id) return compute(sel, op, id, id); }
+  else sel = id;
   render();
 }
-function apply(op){
-  if (busy || !pair) return;
-  const a = find(pair.a), b = find(pair.b), q = calc(a.q, op, b.q);
-  if (!q) return;
+function tapOp(o){
+  if (busy) return;
+  if (pair) return compute(pair.a, o, pair.b, pair.at);
+  op = o; render();
+}
+function dropOn(moved, target){
+  const p = bigFirst(moved, target), o = op;
+  sel = null;
+  if (o) return compute(p.a, o, p.b, p.at);
+  pair = p; render();
+}
+function compute(ida, o, idb, at){
+  if (busy) return;
+  const a = find(ida), b = find(idb), q = calc(a.q, o, b.q);
+  if (!q){ pair = null; sel = ida; op = null; return render('<span class="bad tight">Can\'t divide by 0</span>'); }
+  fly(at === ida ? idb : ida, at);
   history.push(cards.map(c => ({ ...c })));
   const made = { id: nextId++, q, fresh: true };
-  cards = cards.filter(c => c.id === pair.at || (c.id !== pair.a && c.id !== pair.b)).map(c => c.id === pair.at ? made : c);
-  const text = `<span>${flat(a.q)} ${SIGN[op]} ${flat(b.q)} = ${flat(q)}</span>`;
-  pair = null; picked = null;
-  render(text);
+  cards = cards.filter(c => c.id === at || (c.id !== ida && c.id !== idb)).map(c => c.id === at ? made : c);
+  const text = `${flat(a.q)} ${SIGN[o]} ${flat(b.q)} = ${flat(q)}`;
+  clearPick();
+  if (cards.length > 1) sel = made.id;
+  render(`<span class="${text.length > 12 ? 'tight' : ''}">${text}</span>`);
   if (cards.length > 1) return;
   if (isTarget(q)) return won(['NICE!', 'GREAT!', 'SMOOTH!', 'VROOM!'][save.solved % 4]);
   // 마지막 숫자가 18이 아님: 흔들고 한 단계 되돌림
   busy = true;
-  $('line').innerHTML = `<span class="bad">${flat(q)} is not ${TARGET}</span>`;
+  $('line').innerHTML = `<span class="bad tight">${flat(q)} is not ${TARGET}</span>`;
   $('cards').classList.add('shake');
-  setTimeout(() => { $('cards').classList.remove('shake'); cards = history.pop(); busy = false; render(); }, 1000);
+  setTimeout(() => { $('cards').classList.remove('shake'); cards = history.pop(); clearPick(); busy = false; render(); }, 1000);
 }
-$('ops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (b) apply(b.dataset.op); });
+$('ops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (b) tapOp(b.dataset.op); });
 $('line').addEventListener('click', e => {
   if (busy || !pair || !e.target.closest('#swap')) return;
   pair = { a: pair.b, b: pair.a, at: pair.at }; render();
 });
 $('undo').addEventListener('click', () => {
   if (busy) return;
-  if (pair || picked){ pair = picked = null; return render(); }
-  if (history.length){ cards = history.pop(); render(); }
-});
-$('reset').addEventListener('click', () => {
-  if (busy) return;
-  if (history.length) cards = history[0];
-  history = []; pair = picked = null; render();
+  if (pair || op){ pair = op = null; return render(); }
+  if (history.length) cards = history.pop();
+  sel = null; render();
 });
 $('no').addEventListener('click', () => {
   if (busy) return;
-  pair = picked = null;
-  if (!answer){ render(`<span>${digits.join(' ')} can't make ${TARGET}</span>`); return won('RIGHT!'); }
+  clearPick();
+  if (!answer){ render(`<span class="tight">${digits.join(' ')} can't make ${TARGET}</span>`); return won('RIGHT!'); }
   busy = true; save.streak = 0; save.cur = null; store(); hud();
-  render(`<span>${answer} = ${TARGET}</span>`);
+  render(`<span class="tight">${answer.text} = ${TARGET}</span>`);
   pop('IT WORKS!');
   setTimeout(carAway, 2600);
 });
@@ -255,10 +245,10 @@ addEventListener('pointermove', e => {
   if (!drag.moved){
     if (Math.hypot(dx, dy) < 7) return;
     drag.moved = true;
-    if (pair || picked){
-      pair = picked = null;
+    if (pair || sel){
+      pair = sel = null;
       $('cards').querySelectorAll('.pick').forEach(c => c.classList.remove('pick'));
-      $('ops').classList.remove('on'); $('line').innerHTML = '';
+      $('ops').classList.remove('call'); $('line').innerHTML = op ? `<span>${SIGN[op]}</span>` : '';
     }
     drag.el.classList.remove('new'); drag.el.classList.add('drag');
   }
@@ -281,21 +271,61 @@ function drop(e){
     setTimeout(() => { el.classList.remove('back', 'drag'); }, 200);
     return;
   }
-  if (moved) return makePair(id, +over.dataset.id);
-  // 끌지 않고 톡톡 눌러도 됨
-  if (pair){ pair = null; picked = id; }
-  else if (picked === id) picked = null;
-  else if (picked) return makePair(picked, id);
-  else picked = id;
-  render();
+  if (moved) return dropOn(id, +over.dataset.id);
+  tapCard(id);
 }
 addEventListener('pointerup', drop);
 addEventListener('pointercancel', drop);
 
+/* ---------- 차고 ---------- */
+const view = 'viewBox="-4 -83 228 257"';
+let garageOpen = false;
+function openGarage(){
+  if (garageOpen || drag) return;
+  garageOpen = true;
+  const own = save.garage;
+  $('gsum').textContent = `${Object.keys(own).length} of ${CARS.length} cars · ${save.solved} passed`;
+  $('grid').innerHTML = CARS.map(c => {
+    const g = own[c.id], paint = g ? Math.max(0, [...Array(PAINTS).keys()].find(i => g.c >> i & 1) || 0) : 0;
+    return `<button class="cell r${c.rare}${g ? '' : ' none'}" data-car="${c.id}"><svg ${view}>${carSvg(c.id, paint, g ? '18' : '')}</svg><b>${c.name}</b><span>${g ? '×' + g.n : RARE[c.rare]}</span>${g && g.fresh ? '<em>NEW</em>' : ''}</button>`;
+  }).join('');
+  $('garage').classList.remove('hidden'); $('grid').scrollTop = 0; rest();
+}
+function closeGarage(){
+  if (!garageOpen) return;
+  garageOpen = false;
+  for (const g of Object.values(save.garage)) delete g.fresh;
+  store(); hud(); closeDetail();
+  $('garage').classList.add('hidden'); $('grid').innerHTML = ''; awake();
+}
+function openDetail(id, paint){
+  const c = kind(id), g = save.garage[id];
+  const how = ['', 'Reach LEVEL 2 to meet this one.', 'Get a STREAK of 3 or more to meet this one.', 'LEVEL 4 and a STREAK of 5 or more to meet this one.'][c.rare];
+  if (paint === undefined) paint = g ? Math.max(0, [...Array(PAINTS).keys()].find(i => g.c >> i & 1) || 0) : 0;
+  const found = g && c.paint ? COLORS.filter((_, i) => g.c >> i & 1).length : 0;
+  $('dbox').className = g ? '' : 'none';
+  $('dbox').innerHTML = `<i>${RARE[c.rare]}</i><svg ${view}>${carSvg(id, paint, g ? '18' : '')}</svg><h2>${c.name}</h2>`
+    + (g ? `<p>Passed ${g.n} ${g.n === 1 ? 'time' : 'times'}${c.paint ? ` · ${found} of ${PAINTS} colors` : ''}</p>` : `<p>${how || 'Keep driving. You will meet it soon.'}</p>`)
+    + (g && c.paint ? `<div class="dots">${COLORS.map((k, i) => g.c >> i & 1 ? `<button data-paint="${i}" aria-label="color ${i + 1}" class="${i === paint ? 'on' : ''}"><s style="background:${k}"></s></button>` : '<button disabled aria-label="not found"><s>?</s></button>').join('')}</div>` : '')
+    + '<button id="dclose">OK</button>';
+  $('dbox').dataset.car = id;
+  $('detail').classList.remove('hidden');
+}
+function closeDetail(){ $('detail').classList.add('hidden'); $('dbox').innerHTML = ''; }
+$('garageBtn').addEventListener('click', openGarage);
+$('garage2').addEventListener('click', openGarage);
+$('gback').addEventListener('click', closeGarage);
+$('grid').addEventListener('click', e => { const b = e.target.closest('[data-car]'); if (b) openDetail(b.dataset.car); });
+$('detail').addEventListener('click', e => {
+  const p = e.target.closest('[data-paint]');
+  if (p) return openDetail($('dbox').dataset.car, +p.dataset.paint);
+  if (e.target.id === 'detail' || e.target.id === 'dclose') closeDetail();
+});
+
 /* ---------- 시작 ---------- */
 /* 안 보일 때·첫 화면·30초 동안 손 안 댈 때는 움직임을 멈춤 (발열·배터리) */
 let idle = false, idleTimer = 0;
-const rest = () => $('scene').classList.toggle('stop', document.hidden || !playing || idle);
+const rest = () => $('scene').classList.toggle('stop', document.hidden || !playing || idle || garageOpen);
 function awake(){ clearTimeout(idleTimer); idle = false; rest(); if (playing && !document.hidden) idleTimer = setTimeout(() => { idle = true; rest(); }, 30000); }
 document.addEventListener('visibilitychange', awake);
 addEventListener('pointerdown', awake);
@@ -305,7 +335,7 @@ $('ver').textContent = VERSION + (save.best ? ' · best streak ' + save.best : '
 $('log').textContent = self.APP_LOG.map(l => l[0] + '  v' + l[1] + '\n' + l[2]).join('\n\n');
 $('ver').addEventListener('click', () => $('log').classList.toggle('hidden'));
 const resumed = !!save.cur;
-hud(); newPlate(); drawCar(digits); render(); rest();
+hud(); newPlate(); drawCar(); render(); rest();
 if (resumed) $('play').textContent = 'KEEP DRIVING';
 $('play').addEventListener('click', () => {
   if (playing) return;
@@ -324,5 +354,5 @@ if (/[?&]diag=1/.test(location.search)) setTimeout(() => {
 }, 600);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__p18 = { solve, digitsOf, set(d, car){ digits = d; answer = solve(d); cards = d.map(x => ({ id: nextId++, q: Q(x) })); history = []; pair = picked = null; drawCar(d, car); render(); }, get state(){ return { seed, digits, answer, busy, streak: save.streak, solved: save.solved, cards: cards.map(c => flat(c.q)), steps: history.length }; } };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__p18 = { set(d, type, paint = 0){ digits = d; if (type) car = [type, paint]; answer = solve(d); cards = d.map(x => ({ id: nextId++, q: Q(x) })); history = []; clearPick(); drawCar(); render(); }, get state(){ return { seed, level, car, digits, answer: answer && answer.text, busy, streak: save.streak, solved: save.solved, garage: save.garage, cards: cards.map(c => flat(c.q)), steps: history.length }; } };
 })();

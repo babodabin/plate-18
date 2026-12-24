@@ -51,12 +51,38 @@ function solve(digits){
   return best && { text: best.s, ways, hard: best.cost - Math.log2(ways) * .5 };
 }
 
-/* ---------- 레벨: 지나간 차 수. 레벨이 오르면 귀한 차를 만날 수 있음 ---------- */
-const LEVELS = [{ from: 0 }, { from: 3 }, { from: 8 }, { from: 18 }, { from: 35 }, { from: 60 }];
+/* ---------- 레벨: 쉬운 번호부터 시작해서 한 대 풀 때마다 조금씩 어려워짐 ----------
+   from=필요한 차 수, lo~hi=그때의 어려운 정도(solve의 hard), no=18이 안 되는 번호의 비율 (늘 30% 이하 → 70% 이상은 풀림)
+   레벨 사이에서는 다음 레벨 값으로 천천히 옮겨 감 */
+const LEVELS = [
+  { from: 0,   lo: -1,  hi: .8,  no: .10 },
+  { from: 3,   lo: -1,  hi: 1.2, no: .16 },
+  { from: 8,   lo: -1,  hi: 1.8, no: .20 },
+  { from: 16,  lo: .5,  hi: 2.4, no: .24 },
+  { from: 28,  lo: 1.4, hi: 2.9, no: .26 },
+  { from: 45,  lo: 2.0, hi: 3.5, no: .28 },
+  { from: 70,  lo: 2.5, hi: 4.4, no: .29 },
+  { from: 100, lo: 3.0, hi: 6.0, no: .29 },
+];
+const LAST = 130;                  // 분수를 거쳐야 하는 아주 어려운 번호(3377, 4466 등)는 여기서부터만
+function band(solved){
+  const i = levelOf(solved) - 1, a = LEVELS[i], b = LEVELS[i + 1] || { from: LAST, lo: 3.4, hi: 7.9, no: .29 };
+  const t = Math.min(1, (solved - a.from) / (b.from - a.from)), mix = k => a[k] + (b[k] - a[k]) * t;
+  return { lo: mix('lo'), hi: solved >= LAST ? 99 : mix('hi'), no: mix('no') };
+}
 const levelOf = solved => { let n = 1; LEVELS.forEach((l, i) => { if (solved >= l.from) n = i + 1; }); return n; };
 const rawDigits = r => Array.from({ length: 4 }, () => Math.floor(r() * 10));
-/* 진짜 도로처럼 1000~9999 가운데 아무 번호나. 고르지 않으므로 4대 중 1대쯤은 18이 안 됨 */
-function makePlate(seed){ return String(1000 + Math.floor(rng(seed)() * 9000)).split('').map(Number); }
+/* 1000~9999에서 아무 번호나 뽑되, 지금까지 푼 차 수(solved)에 맞는 번호가 나올 때까지 다시 뽑음 */
+function makePlate(seed, solved = 0){
+  const r = rng(seed), L = band(solved), no = r() < L.no;
+  let d;
+  for (let i = 0; i < 300; i++){
+    d = String(1000 + Math.floor(r() * 9000)).split('').map(Number);
+    const a = solve(d);
+    if (no ? !a : a && a.hard >= L.lo && a.hard < L.hi) break;
+  }
+  return d;
+}
 
 /* ---------- 차 종류 (전부 가상 자동차) ---------- */
 const CARS = [
@@ -97,5 +123,5 @@ function pickCar(seed, level, streak){
   if (car.paint) while (i < PAINTS - 1 && (p -= PAINT_RATE[i]) >= 0) i++;
   return [car.id, i];
 }
-Object.assign(root, { P18: { TARGET, SIGN, rng, Q, calc, isTarget, solve, LEVELS, levelOf, rawDigits, makePlate, CARS, RARE, PAINTS, pickCar } });
+Object.assign(root, { P18: { TARGET, SIGN, rng, Q, calc, isTarget, solve, LEVELS, LAST, band, levelOf, rawDigits, makePlate, CARS, RARE, PAINTS, pickCar } });
 })(typeof self !== 'undefined' ? self : globalThis);

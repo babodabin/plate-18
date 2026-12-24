@@ -50,6 +50,15 @@
   #menu::after{content:"";position:absolute;left:14px;top:30px;width:12px;height:1.5px;background:#aab2bf}
   #menu.fresh b{position:absolute;left:37px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
   #sign{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 10px);width:100px;margin-left:-50px;text-align:center;font:700 40px/1.1 var(--din);pointer-events:none}
+  #streak{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 10px);min-width:56px;text-align:center;opacity:0;pointer-events:none;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7);transition:opacity .4s}
+  #streak small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.16em;color:#c9cfda;margin-bottom:1px}
+  #streakN{font:700 40px/1.1 var(--din);font-variant-numeric:tabular-nums}
+  #streak.on{opacity:1}
+  #streak.hot #streakN{color:var(--accent)}
+  #streak.up #streakN{display:block;animation:up .5s}
+  @keyframes up{35%{transform:scale(1.35)}}
+  #streak.lost{color:var(--red);opacity:0;transition:opacity 1.6s ease-in}
+  #scene.demo #streak{visibility:hidden}
   #sign small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.26em;text-indent:.26em;color:#c9cfda;margin-bottom:1px}
   #sign.hit{animation:hit .7s}
   @keyframes hit{35%{transform:scale(1.25);color:var(--accent)}}
@@ -85,6 +94,7 @@
   @keyframes appear{from{opacity:0}}
   #pop{position:absolute;left:0;right:0;top:19%;text-align:center;font:700 23px/1.2 var(--din);letter-spacing:.2em;text-indent:.2em;color:#fff;text-shadow:0 1px 14px #000,0 0 4px #000;z-index:7;opacity:0;pointer-events:none}
   #pop small{display:block;margin-top:5px;font:600 12px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:.2em;color:var(--accent)}
+  #pop::before{content:"";position:absolute;z-index:-1;left:6%;right:6%;top:-34px;bottom:-34px;background:radial-gradient(closest-side,rgba(6,8,14,.86),rgba(6,8,14,.7) 45%,rgba(6,8,14,0))}
   #pop.show{animation:pop 1.3s both}
   @keyframes pop{0%{opacity:0;transform:translateY(8px)}18%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
   #num{position:absolute;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) + 3px);z-index:5;font-size:10px;color:#6f7785;pointer-events:none}
@@ -191,7 +201,7 @@
   #no.glow{border-radius:12px;color:#fff}
   #ver{font-size:12.5px;color:var(--muted);min-height:44px;padding:0 14px}
   #log{margin:0;max-height:120px;overflow-y:auto;font:12px/1.5 system-ui,sans-serif;color:#b7bfcc;white-space:pre-wrap;text-align:center}
-  @media (max-height:720px){ #sign{font-size:34px} #start{gap:9px;padding-bottom:calc(env(safe-area-inset-bottom) + 6px)} #start h1{font-size:36px} #start p{font-size:14.5px;margin-bottom:2px} #play{height:54px} }
+  @media (max-height:720px){ #sign{font-size:34px} #streakN{font-size:34px} #start{gap:9px;padding-bottom:calc(env(safe-area-inset-bottom) + 6px)} #start h1{font-size:36px} #start p{font-size:14.5px;margin-bottom:2px} #play{height:54px} }
 </style>
 </head>
 <body>
@@ -203,6 +213,7 @@
     <div id="hud">
       <button id="menu" aria-label="menu"><b></b></button>
       <div id="sign">18</div>
+      <div id="streak"><small>STREAK</small><b id="streakN"></b></div>
     </div>
     <div id="car"></div>
     <div class="shade"></div>

@@ -1,6 +1,8 @@
 /* 버전은 여기 한 곳만 고침 (화면·캐시·기록이 모두 이걸 씀) */
-self.APP_VERSION = '0.4';
+self.APP_VERSION = '0.6';
 self.APP_LOG = [
+  ['2026-12-24', '0.6', 'All 22 cars redesigned: see the driver through the glass, new tail lights, badges, lit buses with riders'],
+  ['2026-12-24', '0.5', 'Plates start easy and get a little harder with every car. Your streak shows on the road'],
   ['2026-12-24', '0.4', '7 new cars: minivan, off-roader, school bus, big rig, muscle car, convertible, monster truck. Drive through New York, Miami, Chicago, San Francisco and Las Vegas. The first car shows you how to play'],
   ['2026-12-23', '0.3', 'Photo-real cars and road, US plates from 12 states with real ABC-1234 numbers. Tap the plate, signs pop up under it, the total shows below. Tap a gray number to take it back'],
   ['2026-12-22', '0.2', 'New car art and road. Easier counting: tap a number, a sign, a number. MY GARAGE with 15 cars. Gets harder by level'],

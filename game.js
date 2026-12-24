@@ -125,7 +125,7 @@ function newPlate(){
   seed = c ? c.seed : (Date.now() + nextId * 7919) % 1e9;
   level = levelOf(save.solved);
   // 풀던 차가 있으면 그대로 (v0.1에서 저장한 차는 번호만 있어서 그때 방식으로 만듦)
-  digits = !c ? (save.lesson === 1 ? EASY[seed % EASY.length].slice() : save.lesson === 2 ? [1, 1, 1, 1] : makePlate(seed)) : Array.isArray(c.digits) && c.digits.length === 4 && c.digits.every(d => Number.isInteger(d) && d >= 0 && d <= 9) ? c.digits : rawDigits(rng(seed));
+  digits = !c ? (save.lesson === 1 ? EASY[seed % EASY.length].slice() : save.lesson === 2 ? [1, 1, 1, 1] : makePlate(seed, save.solved)) : Array.isArray(c.digits) && c.digits.length === 4 && c.digits.every(d => Number.isInteger(d) && d >= 0 && d <= 9) ? c.digits : rawDigits(rng(seed));
   car = c && Array.isArray(c.car) && kind(c.car[0]) && COLORS[c.car[1]] ? c.car : pickCar(seed, level, save.streak);
   tag = plateOf(seed, rng);
   answer = solve(digits);
@@ -144,7 +144,7 @@ async function nextCar(){
   hud();
   const tip = '', city = setCity();
   if (shownLevel && level > shownLevel){
-    pop('LEVEL ' + level, city);
+    pop('LEVEL ' + level, city || 'HARDER PLATES');
   } else if (save.lesson === 1) pop('YOUR TURN');
   else if (city) pop(city, 'WELCOME TO');
   else if (kind(car[0]).rare > 1) pop(kind(car[0]).name, RARE[kind(car[0]).rare]);
@@ -169,10 +169,11 @@ function won(text){
   busy = true;
   const isNew = !save.garage[car[0]], g = save.garage[car[0]] || (save.garage[car[0]] = { n: 0, c: 0, fresh: 1 });
   g.n++; g.c |= 1 << car[1];
+  const record = save.best >= 3 && save.streak + 1 > save.best;          // 예전 최고 기록을 넘었을 때만
   if (save.lesson === 1 || save.lesson === 2) save.lesson++;
   save.solved++; save.streak++; save.best = Math.max(save.best, save.streak); save.cur = null; store();
   $('sign').classList.remove('hit'); void $('sign').offsetWidth; $('sign').classList.add('hit');
-  if (isNew) pop(kind(car[0]).name, 'NEW IN GARAGE'); else pop(text, save.streak > 1 ? 'STREAK ' + save.streak : '');
+    if (isNew) pop(kind(car[0]).name, 'NEW IN GARAGE'); else pop(text, record ? 'BEST STREAK ' + save.streak : '');
   hud();
   setTimeout(carAway, isNew ? 1000 : 650);
 }
@@ -180,7 +181,19 @@ function won(text){
 /* ---------- 화면 그리기 ---------- */
 const face = q => q.d === 1 ? String(q.n).replace('-', '−') : `<span class="frac"><i>${String(q.n).replace('-', '−')}</i><i>${q.d}</i></span>`;
 const flat = q => (q.d === 1 ? String(q.n) : q.n + '/' + q.d).replace('-', '−');
+/* 연속으로 맞힌 횟수: 게임 화면 오른쪽 위. 늘면 톡 커지고, 틀리면 붉게 사라짐 */
+let streakShown = 0;
+function showStreak(){
+  const n = save.streak, el = $('streak');
+  if (n === streakShown) return;
+  const lost = n < streakShown;
+  if (!lost) $('streakN').textContent = n;
+  el.className = lost ? 'lost' : n >= 3 ? 'on hot' : 'on';
+  if (!lost && streakShown){ el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+  streakShown = n;
+}
 function hud(){
+  showStreak();
   const own = Object.keys(save.garage).length;
   $('garage2').textContent = `GARAGE  ${own}/${CARS.length}`;
   $('menu').classList.toggle('fresh', Object.values(save.garage).some(g => g.fresh));
@@ -454,7 +467,7 @@ async function demo(){
     await wait(text ? 900 : 480);
   };
   const num = i => [() => box.children[i], () => tapCard(+box.children[i].dataset.id)], plus = [() => $('ops').querySelector('[data-op="+"]'), () => tapOp('+')];
-  demoing = busy = true; say(''); hand.className = '';
+  demoing = busy = true; $('scene').classList.add('demo'); say(''); hand.className = '';
   $('skip').onclick = () => { stop = true; if (wake) wake(); };
   digits = [5, 5, 4, 4]; car = ['sedan', 6]; tag = { st: STATES[0], letters: 'BKR', mon: 0, yr: 27 }; answer = solve(digits); history = [];
   cards = digits.map((d, slot) => ({ id: nextId++, q: Q(d), slot, fresh: true })); clearPick(); $('num').textContent = '';
@@ -473,7 +486,7 @@ async function demo(){
     say(`${TARGET}!`, 'You collect the car'); await wait(1300); say('');
     $('car').className = 'leave'; await wait(960);
   }
-  hand.className = ''; $('demo').classList.add('hidden'); clearPick(); demoing = false; busy = true;
+  hand.className = ''; $('demo').classList.add('hidden'); clearPick(); demoing = false; busy = true; $('scene').classList.remove('demo');
   if (save.lesson === 0) save.lesson = 1;
   store();
 }

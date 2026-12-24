@@ -516,23 +516,30 @@ function nextTap(){
   return cardEl(sel === p.a ? p.b : p.a);
 }
 
+/* 화면이 바뀐 바로 뒤(0.35초)의 겹친 누르기는 무시: 뒤에 있는 버튼까지 눌리지 않게 */
+let calmUntil = 0;
+const calm = () => { calmUntil = performance.now() + 350; };
+addEventListener('click', e => { if (performance.now() < calmUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
+
 /* ---------- 차고 ---------- */
 /* 차고 칸에 사진 넣기: 이름표가 붙은 자리(data-pic)를 찾아 채움 */
-function fillPics(root, width){
-  for (const el of root.querySelectorAll('[data-pic]')){
+async function fillPics(root, width){
+  for (const el of root.querySelectorAll('[data-pic]')){       // 한 장 그리고 한 번 쉼 (한꺼번에 그리면 화면이 굳음)
+    if (!el.isConnected) return;
     const [type, paint] = el.dataset.pic.split(':');
-    photo(type, +paint, width).then(c => {
+    await photo(type, +paint, width).then(c => {
       const m = META[type], n = CARS.findIndex(k => k.id === type), d = document.createElement('div'), p = document.createElement('div'), [x, y, w, h] = m.plate;
       d.style.cssText = `aspect-ratio:${m.w}/${m.h};${m.h / m.w > .943 ? 'height' : 'width'}:100%`; d.className = 'shot'; p.className = 'mini';
       p.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`; p.innerHTML = plateSvg(STATES[n % STATES.length], '', n % 12, 27, 'PL8 18');
       d.append(c, p); el.replaceChildren(d);
     }).catch(() => {});
+    await new Promise(r => setTimeout(r));
   }
 }
 let garageOpen = false;
 function openGarage(){
   if (garageOpen || drag) return;
-  garageOpen = true;
+  garageOpen = true; calm();
   const own = save.garage;
   $('gsum').textContent = `${Object.keys(own).length} of ${CARS.length} cars · ${save.solved} solved`;
   $('grid').innerHTML = CARS.map(c => {
@@ -543,7 +550,7 @@ function openGarage(){
 }
 function closeGarage(){
   if (!garageOpen) return;
-  garageOpen = false;
+  garageOpen = false; calm();
   for (const g of Object.values(save.garage)) delete g.fresh;
   store(); hud(); closeDetail();
   $('garage').classList.add('hidden'); $('grid').innerHTML = ''; awake();
@@ -559,9 +566,10 @@ function openDetail(id, paint){
     + (g && c.paint ? `<div class="dots">${COLORS.map((k, i) => g.c >> i & 1 ? `<button data-paint="${i}" aria-label="color ${i + 1}" class="${i === paint ? 'on' : ''}"><s style="background:${k}"></s></button>` : '<button disabled aria-label="not found"><s>?</s></button>').join('')}</div>` : '')
     + '<button id="dclose">OK</button>';
   $('dbox').dataset.car = id; fillPics($('dbox'), 720);
+  if ($('detail').classList.contains('hidden')) calm();
   $('detail').classList.remove('hidden');
 }
-function closeDetail(){ $('detail').classList.add('hidden'); $('dbox').innerHTML = ''; }
+function closeDetail(){ if (!$('detail').classList.contains('hidden')) calm(); $('detail').classList.add('hidden'); $('dbox').innerHTML = ''; }
 $('garage2').addEventListener('click', openGarage);
 $('city').addEventListener('click', () => { save.city = (save.city + 1) % (CITIES.length + 1); store(); setCity(); });
 $('gback').addEventListener('click', closeGarage);
@@ -590,20 +598,20 @@ hud(); setCity(); newPlate(); drawCar().then(preload); render(); rest();
 if (resumed) $('play').textContent = 'KEEP DRIVING';
 $('play').addEventListener('click', () => {
   if (playing) return;
-  playing = true; $('start').classList.add('hidden'); awake();
+  playing = true; calm(); $('start').classList.add('hidden'); awake();
   if (started) return render();
   started = true;
   if (save.lesson === 0) demo().then(nextCar); else nextCar();
 });
 $('how').addEventListener('click', () => {
   if (playing) return;
-  playing = started = true; $('start').classList.add('hidden'); awake();
+  playing = started = true; calm(); $('start').classList.add('hidden'); awake();
   demo().then(nextCar);
 });
 $('menu').addEventListener('click', () => {
   if (!playing || busy || drag) return;
   clearPick(); render();
-  playing = false; hud(); rest();
+  playing = false; calm(); hud(); rest();
   $('play').textContent = 'KEEP DRIVING';
   $('start').classList.remove('hidden');
 });
@@ -619,6 +627,5 @@ if (/[?&]diag=1/.test(location.search)) setTimeout(() => {
   b.onclick = () => b.remove(); p.remove(); document.body.appendChild(b);
 }, 600);
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__p18 = { set(d, type, paint = 0){ digits = d; if (type) car = [type, paint]; answer = solve(d); cards = d.map((x, slot) => ({ id: nextId++, q: Q(x), slot })); history = []; clearPick(); if (type) drawCar(); render(); }, photo, get state(){ return { seed, city: CITIES[cityNow][0], tag: tag.st.id + ' ' + tag.letters, level, car, digits, answer: answer && answer.text, busy, streak: save.streak, solved: save.solved, garage: save.garage, cards: cards.map(c => flat(c.q)), steps: history.length }; } };
 })();

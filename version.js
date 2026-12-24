@@ -1,6 +1,7 @@
 /* 버전은 여기 한 곳만 고침 (화면·캐시·기록이 모두 이걸 씀) */
-self.APP_VERSION = '0.6';
+var APP_VERSION = '0.6.1';
 self.APP_LOG = [
+  ['2026-12-25', '0.6.1', 'Garage opens smoothly. Quick double taps no longer press what is behind. Small text is easier to read'],
   ['2026-12-24', '0.6', 'All 22 cars redesigned: see the driver through the glass, new tail lights, badges, lit buses with riders'],
   ['2026-12-24', '0.5', 'Plates start easy and get a little harder with every car. Your streak shows on the road'],
   ['2026-12-24', '0.4', '7 new cars: minivan, off-roader, school bus, big rig, muscle car, convertible, monster truck. Drive through New York, Miami, Chicago, San Francisco and Las Vegas. The first car shows you how to play'],

@@ -51,7 +51,7 @@
   #menu.fresh b{position:absolute;left:37px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
   #sign{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 10px);width:100px;margin-left:-50px;text-align:center;font:700 40px/1.1 var(--din);pointer-events:none}
   #streak{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 10px);min-width:56px;text-align:center;opacity:0;pointer-events:none;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7);transition:opacity .4s}
-  #streak small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.16em;color:#c9cfda;margin-bottom:1px}
+  #streak small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.16em;color:#f3f5f8;margin-bottom:1px}
   #streakN{font:700 40px/1.1 var(--din);font-variant-numeric:tabular-nums}
   #streak.on{opacity:1}
   #streak.hot #streakN{color:var(--accent)}
@@ -59,7 +59,7 @@
   @keyframes up{35%{transform:scale(1.35)}}
   #streak.lost{color:var(--red);opacity:0;transition:opacity 1.6s ease-in}
   #scene.demo #streak{visibility:hidden}
-  #sign small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.26em;text-indent:.26em;color:#c9cfda;margin-bottom:1px}
+  #sign small{display:block;font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.26em;text-indent:.26em;color:#f3f5f8;margin-bottom:1px}
   #sign.hit{animation:hit .7s}
   @keyframes hit{35%{transform:scale(1.25);color:var(--accent)}}
   .siren{position:absolute;width:24%;aspect-ratio:1;margin:-12% 0 0 -12%;border-radius:50%;pointer-events:none;background:radial-gradient(rgba(255,60,50,.85),rgba(255,40,40,.25) 34%,transparent 68%);animation:blink .7s steps(1) infinite}
@@ -97,7 +97,7 @@
   #pop::before{content:"";position:absolute;z-index:-1;left:6%;right:6%;top:-34px;bottom:-34px;background:radial-gradient(closest-side,rgba(6,8,14,.86),rgba(6,8,14,.7) 45%,rgba(6,8,14,0))}
   #pop.show{animation:pop 1.3s both}
   @keyframes pop{0%{opacity:0;transform:translateY(8px)}18%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
-  #num{position:absolute;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) + 3px);z-index:5;font-size:10px;color:#6f7785;pointer-events:none}
+  #num{position:absolute;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) + 3px);z-index:5;font-size:10px;color:#a3acba;pointer-events:none}
 
   /* ---------- 번호판 숫자 = 버튼. 번호판은 늘 그대로, 쓴 숫자만 흐려짐 ---------- */
   #cards{position:absolute;display:flex;touch-action:none}
@@ -126,7 +126,7 @@
   .ghost{position:fixed!important;z-index:30;pointer-events:none;margin:0}
 
   /* ---------- 숫자를 누르면 번호판 바로 아래에 기호가 작게 뜸 ---------- */
-  #line{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 68px);z-index:6;text-align:center;font-size:14px;line-height:1.4;color:#c3cad5;text-shadow:0 1px 6px #000;pointer-events:none}
+  #line{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 68px);z-index:6;text-align:center;font-size:14px;line-height:1.4;color:#eef1f5;text-shadow:0 1px 6px #000;pointer-events:none}
   #line .ans{font:700 21px/1.2 var(--din);color:#fff}
   #bottom{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 18px);height:48px;z-index:8;display:flex;align-items:center}
   #mid{position:relative;flex:1;height:48px}
@@ -175,6 +175,7 @@
   /* ---------- 첫 화면 ---------- */
   #start{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;
     padding:0 26px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(to top,#0b0d12 370px,rgba(11,13,18,.94) 420px,rgba(11,13,18,.45) 520px,rgba(11,13,18,.12) 680px)}
+  #start:has(#log:not(.hidden)){background:linear-gradient(to top,#0b0d12 520px,rgba(11,13,18,.55) 700px)}
   #start h1{margin:0;font:700 46px/1 var(--din);letter-spacing:.1em;text-indent:.1em}
   #start h1 b{color:var(--accent)}
   #start p{margin:0 0 8px;font-size:15.5px;line-height:1.5;text-align:center;color:#b7bfcc}
@@ -258,5 +259,8 @@
 <script src="plate.js"></script>
 <script src="cars.js"></script>
 <script src="game.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=' + APP_VERSION).catch(() => {});
+</script>
 </body>
 </html>

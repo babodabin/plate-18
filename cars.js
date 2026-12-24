@@ -13,7 +13,7 @@ const OUT = Uint8ClampedArray.from({ length: 4097 }, (_, i) => {           // �
 const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); });
 const files = {};
 const get = name => files[name] || (files[name] = new Promise((ok, no) => {
-  const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete files[name]; no(new Error(name)); }; i.src = `img/${name}.webp?v=${V}`;
+  const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => { delete files[name]; no(new Error(name)); }; i.src = `img/${name}.webp?v=${V}`;
 }));
 /* 원하는 폭(px)으로 차 사진 한 장을 만들어 줌 */
 async function photo(type, paint, width){

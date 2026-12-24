@@ -51,27 +51,12 @@ function solve(digits){
   return best && { text: best.s, ways, hard: best.cost - Math.log2(ways) * .5 };
 }
 
-/* ---------- 레벨: 지나간 차가 많아질수록 어려워짐 ----------
-   from=필요한 차 수, lo~hi=번호판 어려운 정도, no=18이 안 되는 번호가 섞이는 비율 */
-const LEVELS = [
-  { from: 0,  lo: -9,  hi: 1.6, no: 0 },
-  { from: 5,  lo: -9,  hi: 2.5, no: .10 },
-  { from: 14, lo: -9,  hi: 3.2, no: .18 },
-  { from: 28, lo: 1.0, hi: 5.4, no: .25 },
-  { from: 50, lo: 1.6, hi: 99,  no: .30 },
-];
+/* ---------- 레벨: 지나간 차 수. 레벨이 오르면 귀한 차를 만날 수 있음 ---------- */
+const LEVELS = [{ from: 0 }, { from: 3 }, { from: 8 }, { from: 18 }, { from: 35 }, { from: 60 }];
 const levelOf = solved => { let n = 1; LEVELS.forEach((l, i) => { if (solved >= l.from) n = i + 1; }); return n; };
 const rawDigits = r => Array.from({ length: 4 }, () => Math.floor(r() * 10));
-function makePlate(seed, level){
-  const r = rng(seed), L = LEVELS[level - 1], no = r() < L.no;
-  let d;
-  for (let i = 0; i < 400; i++){
-    d = rawDigits(r);
-    const a = solve(d);
-    if (no ? !a : a && a.hard >= L.lo && a.hard < L.hi) break;
-  }
-  return d;
-}
+/* 진짜 도로처럼 1000~9999 가운데 아무 번호나. 고르지 않으므로 4대 중 1대쯤은 18이 안 됨 */
+function makePlate(seed){ return String(1000 + Math.floor(rng(seed)() * 9000)).split('').map(Number); }
 
 /* ---------- 차 종류 (전부 가상 자동차) ---------- */
 const CARS = [
@@ -79,20 +64,27 @@ const CARS = [
   { id: 'sedan',     name: 'SEDAN',         rare: 0, paint: 1 },
   { id: 'suv',       name: 'SUV',           rare: 0, paint: 1 },
   { id: 'van',       name: 'VAN',           rare: 0, paint: 1 },
+  { id: 'minivan',   name: 'MINIVAN',       rare: 0, paint: 1 },
   { id: 'taxi',      name: 'TAXI',          rare: 0 },
   { id: 'pickup',    name: 'PICKUP',        rare: 1, paint: 1 },
+  { id: 'offroad',   name: 'OFF-ROADER',    rare: 1, paint: 1 },
   { id: 'truck',     name: 'TRUCK',         rare: 1, paint: 1 },
   { id: 'bus',       name: 'BUS',           rare: 1, paint: 1 },
+  { id: 'schoolbus', name: 'SCHOOL BUS',    rare: 1 },
   { id: 'camper',    name: 'CAMPER',        rare: 1 },
+  { id: 'semi',      name: 'BIG RIG',       rare: 1 },
   { id: 'police',    name: 'POLICE CAR',    rare: 2 },
   { id: 'ambulance', name: 'AMBULANCE',     rare: 2 },
   { id: 'fire',      name: 'FIRE ENGINE',   rare: 2 },
-  { id: 'icecream',  name: 'ICE CREAM VAN', rare: 2 },
-  { id: 'sports',    name: 'SPORTS CAR',    rare: 3, paint: 1 },
-  { id: 'gold',      name: 'GOLDEN CAR',    rare: 3 },
+  { id: 'classic',   name: 'CLASSIC',       rare: 2 },
+  { id: 'muscle',    name: 'MUSCLE CAR',    rare: 2, paint: 1 },
+  { id: 'convertible', name: 'CONVERTIBLE', rare: 2, paint: 1 },
+  { id: 'sports',    name: 'COUPE GT',      rare: 3, paint: 1 },
+  { id: 'gold',      name: 'BLACK GOLD',    rare: 3 },
+  { id: 'monster',   name: 'MONSTER TRUCK', rare: 3, paint: 1 },
 ];
 const RARE = ['COMMON', 'SPECIAL', 'RARE', 'LEGEND'];
-const PAINTS = 8;
+const PAINTS = 8, PAINT_RATE = [6, 9, 30, 21, 4, 4, 15, 11];   // 빨강 남색 흰색 검정 초록 구리 은색 회색
 /* 귀한 차는 연속으로 맞혀야 나옴 (IMPOSSIBLE만 마구 눌러서는 거의 못 만남) */
 function pickCar(seed, level, streak){
   const r = rng(seed ^ 0x51ed27), x = r();
@@ -101,7 +93,9 @@ function pickCar(seed, level, streak){
   const big = level >= 2 ? .28 : 0;
   const k = x < legend ? 3 : x < legend + rare ? 2 : x < legend + rare + big ? 1 : 0;
   const list = CARS.filter(c => c.rare === k), car = list[Math.floor(r() * list.length)];
-  return [car.id, car.paint ? Math.floor(r() * PAINTS) : 0];
+  let p = r() * 100, i = 0;                              // 도로에 많은 색이 자주: 흰·검·은·회색
+  if (car.paint) while (i < PAINTS - 1 && (p -= PAINT_RATE[i]) >= 0) i++;
+  return [car.id, i];
 }
 Object.assign(root, { P18: { TARGET, SIGN, rng, Q, calc, isTarget, solve, LEVELS, levelOf, rawDigits, makePlate, CARS, RARE, PAINTS, pickCar } });
 })(typeof self !== 'undefined' ? self : globalThis);

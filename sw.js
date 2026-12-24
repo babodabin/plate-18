@@ -3,7 +3,7 @@ const V = new URL(self.location).searchParams.get('v');
 const CACHE = 'p18-v' + V;
 importScripts('photos.js?v=' + V);
 const PICS = ['bg_ny', 'bg_mia', 'bg_chi', 'bg_sf', 'bg_lv', 'lamp', ...Object.keys(self.P18META).flatMap(t => self.P18META[t].fixed ? [t] : [t + '_a', t + '_b'])];
-const SHELL = ['./', 'index.html', 'version.js', 'rules.js', 'photos.js', 'plate.js', 'cars.js', 'game.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const SHELL = ['./', 'index.html', 'version.js', 'rules.js', 'photos.js', 'plate.js', 'cars.js', 'sound.js', 'game.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => c.addAll(PICS.map(n => `img/${n}.webp`)))).then(() => self.skipWaiting()));
 });

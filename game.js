@@ -5,6 +5,7 @@ const VERSION = 'v' + self.APP_VERSION;
 const { TARGET, SIGN, rng, Q, calc, isTarget, solve, LEVELS, levelOf, rawDigits, makePlate, CARS, RARE, PAINTS, pickCar } = self.P18;
 const { COLORS, META, photo, preload } = self.P18ART;
 const { STATES, plateOf, plateSvg, digitSvg, zone } = self.P18PLATE;
+const SOUND = self.P18SOUND, play = SOUND.play;
 let tag = null;                    // 지금 앞차의 번호판 (주, 앞 글자, 스티커)
 const SAVE = 'p18-save';
 const $ = id => document.getElementById(id);
@@ -70,7 +71,7 @@ function setCity(){
   im.src = url;
   return first ? '' : CITIES[n][1];
 }
-const SAVE_VERSION = 2;            // 2: 차고(garage)와 레벨이 생김
+const SAVE_VERSION = 3;            // 2: 차고(garage)와 레벨이 생김, 3: 번호판 모으기(plates)와 소리(mute)
 let save = load();
 let seed = 1, level = 1, car = ['sedan', 0], shownLevel = 0, digits, answer, cards, history, pair, sel = null, op = null, busy = true, playing = false, nextId = 1;
 
@@ -78,7 +79,12 @@ let seed = 1, level = 1, car = ['sedan', 0], shownLevel = 0, digits, answer, car
 function migrate(o){
   if (!o || typeof o !== 'object') return null;
   const num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
-  return { v: SAVE_VERSION, solved: num(o.solved), best: num(o.best), streak: num(o.streak), cur: goodCar(o.cur) ? o.cur : null, garage: goodGarage(o.garage), lesson: [0, 1, 2, 3].includes(o.lesson) ? o.lesson : num(o.solved) || goodCar(o.cur) ? 3 : 0, city: Number.isInteger(o.city) && o.city > 0 && o.city <= CITIES.length ? o.city : 0 };
+  return { v: SAVE_VERSION, solved: num(o.solved), best: num(o.best), streak: num(o.streak), cur: goodCar(o.cur) ? o.cur : null, garage: goodGarage(o.garage), lesson: [0, 1, 2, 3].includes(o.lesson) ? o.lesson : num(o.solved) || goodCar(o.cur) ? 3 : 0, city: Number.isInteger(o.city) && o.city > 0 && o.city <= CITIES.length ? o.city : 0, plates: goodPlates(o.plates), mute: o.mute ? 1 : 0 };
+}
+function goodPlates(g){
+  const out = {};
+  if (g && typeof g === 'object') for (const s of STATES) if (Number.isInteger(g[s.id]) && g[s.id] > 0) out[s.id] = g[s.id];
+  return out;
 }
 function goodGarage(g){
   const out = {};
@@ -116,7 +122,7 @@ const unpackOne = ([n, d, slot, made, from], i) => {
   return { id: nextId++, q: Q(n, d), slot, made: made === undefined ? d !== 1 || n !== digits[slot] : !!made, ...(pre ? { from: pre } : {}), fresh: true };
 };
 const unpack = l => l.map(unpackOne);
-function keepCar(){ save.cur = { seed, level, car, digits, cards: pack(cards), history: history.map(pack) }; store(); }
+function keepCar(){ save.cur = { seed, level, car, digits, ...(hinted ? { hint: 1 } : {}), cards: pack(cards), history: history.map(pack) }; store(); }
 
 /* 배우기 단계(save.lesson): 0 시범 보기 → 1 쉬운 차 직접 풀기 → 2 안 되는 차(1111) → 3 끝 */
 const EASY = [[8, 4, 4, 2], [6, 6, 3, 3], [9, 3, 3, 3], [7, 7, 2, 2]];          // 더하기만 해도 18
@@ -127,12 +133,12 @@ function newPlate(){
   // 풀던 차가 있으면 그대로 (v0.1에서 저장한 차는 번호만 있어서 그때 방식으로 만듦)
   digits = !c ? (save.lesson === 1 ? EASY[seed % EASY.length].slice() : save.lesson === 2 ? [1, 1, 1, 1] : makePlate(seed, save.solved)) : Array.isArray(c.digits) && c.digits.length === 4 && c.digits.every(d => Number.isInteger(d) && d >= 0 && d <= 9) ? c.digits : rawDigits(rng(seed));
   car = c && Array.isArray(c.car) && kind(c.car[0]) && COLORS[c.car[1]] ? c.car : pickCar(seed, level, save.streak);
-  tag = plateOf(seed, rng);
+  tag = plateOf(seed, rng); hinted = !!(c && c.hint);
   answer = solve(digits);
   history = c ? c.history.map(unpack) : [];
   cards = c ? unpack(c.cards) : digits.map((d, slot) => ({ id: nextId++, q: Q(d), slot, fresh: true }));
   if (cards.length === 1 && history.length) cards = history.pop();
-  clearPick();
+  clearPick(); hintText = '';
   $('num').textContent = VERSION + ' · #' + seed;
 }
 async function nextCar(){
@@ -140,7 +146,7 @@ async function nextCar(){
   $('car').className = 'wait';
   await drawCar();
   const el = $('car');
-  el.className = 'come';
+  el.className = 'come'; play('come');
   hud();
   const tip = '', city = setCity();
   if (shownLevel && level > shownLevel){
@@ -169,13 +175,15 @@ function won(text){
   busy = true;
   const isNew = !save.garage[car[0]], g = save.garage[car[0]] || (save.garage[car[0]] = { n: 0, c: 0, fresh: 1 });
   g.n++; g.c |= 1 << car[1];
-  const record = save.best >= 3 && save.streak + 1 > save.best;          // 예전 최고 기록을 넘었을 때만
+  const st = tag.st, newPl = !save.plates[st.id]; save.plates[st.id] = (save.plates[st.id] || 0) + 1;
+  const record = !hinted && save.best >= 3 && save.streak + 1 > save.best;          // 예전 최고 기록을 넘었을 때만
   if (save.lesson === 1 || save.lesson === 2) save.lesson++;
-  save.solved++; save.streak++; save.best = Math.max(save.best, save.streak); save.cur = null; store();
+  save.solved++; if (!hinted) save.streak++; save.best = Math.max(save.best, save.streak); save.cur = null; store();
   $('sign').classList.remove('hit'); void $('sign').offsetWidth; $('sign').classList.add('hit');
-    if (isNew) pop(kind(car[0]).name, 'NEW IN GARAGE'); else pop(text, record ? 'BEST STREAK ' + save.streak : '');
+  play('win', car[0]); if (isNew || newPl) setTimeout(() => play('fresh'), 260);
+  if (isNew) pop(kind(car[0]).name, newPl ? 'NEW CAR  ·  NEW PLATE' : 'NEW IN GARAGE'); else if (newPl) pop(st.name, 'NEW PLATE'); else pop(text, record ? 'BEST STREAK ' + save.streak : hinted ? 'WITH A HINT' : '');
   hud();
-  setTimeout(carAway, isNew ? 1000 : 650);
+  setTimeout(carAway, isNew || newPl ? 1000 : 650);
 }
 
 /* ---------- 화면 그리기 ---------- */
@@ -221,11 +229,12 @@ function render(message){
   // 처음 몇 대까지만 한 줄로 알려 줌
   const tip = busy || demoing || (save.solved > 3 && save.lesson > 2) ? '' : save.lesson === 2 ? `Some plates can't make ${TARGET}.<br>Then press IMPOSSIBLE.`
     : op ? 'Tap another number' : sel || pair ? 'Pick a sign' + (history.length ? '<br>Tap a gray number to take it back' : '') : `Use all 4 numbers to make ${TARGET}`;
+  if (!message && hintText && !busy) message = hintText;
   $('line').innerHTML = message || tip;
   for (const b of $('ops').children) b.classList.toggle('on', b.dataset.op === op);
   const near = busy ? null : pair ? pair.at : sel && !op ? sel : null;
   showOps(!!near);
-  $('no').classList.toggle('hide', busy);
+  $('no').classList.toggle('hide', busy); $('hint').classList.toggle('hide', busy || demoing || save.lesson < 3);
   if (playing && !busy && !demoing) keepCar();
   nudge();
 }
@@ -274,7 +283,7 @@ function takeBack(slot){
     cards = cards.flatMap(c => c === top ? open(c) : [c]);
     rebuild();
   } else if (history.length) cards = history.pop();      // 예전 버전에서 하던 판: 한 단계만 되돌림
-  clearPick(); mergedAt = Date.now(); render();
+  clearPick(); mergedAt = Date.now(); hintText = ''; play('back'); render();
 }
 /* 남은 결과에 맞게 계산 순서를 다시 만듦 (18이 안 됐을 때 한 단계 되돌리는 데 씀) */
 function rebuild(){
@@ -291,6 +300,7 @@ function usedAt(x, y){
 }
 function tapCard(id){
   if (Date.now() - mergedAt < 260) return render();   // 합쳐진 바로 뒤의 겹친 손짓은 무시
+  if (!(sel && op && sel !== id)) play('tap');
   if (pair){ pair = null; sel = id; }
   else if (sel && op && sel !== id) return compute(sel, op, id, id);
   else if (sel === id && op) op = null;                // 고른 숫자를 다시 누르면 기호부터 다시, 한 번 더 누르면 취소
@@ -300,7 +310,7 @@ function tapCard(id){
 function tapOp(o){
   if (busy || !(pair || sel) || Date.now() - mergedAt < 260) return;
   if (pair) return compute(pair.a, o, pair.b, pair.at);
-  op = o; render();
+  op = o; play('sign'); render();
 }
 function dropOn(moved, target){
   if (op) return compute(moved, op, target, target);   // 그은 차례대로
@@ -309,7 +319,8 @@ function dropOn(moved, target){
 function compute(ida, o, idb, at){
   if (busy) return;
   const a = find(ida), b = find(idb), q = calc(a.q, o, b.q);
-  if (!q){ pair = null; sel = ida; op = null; render(); shake(true); setTimeout(() => shake(false), 420); return; }
+  hintText = '';
+  if (!q){ play('wrong'); pair = null; sel = ida; op = null; render(); shake(true); setTimeout(() => shake(false), 420); return; }
   fly([ida, idb]);
   history.push(cards.map(c => ({ ...c })));
   const made = { id: nextId++, q, slot: find(at).slot, made: true, from: [a, b], fresh: true };
@@ -317,23 +328,45 @@ function compute(ida, o, idb, at){
   clearPick(); mergedAt = Date.now();
   if (cards.length > 1) sel = made.id; else busy = true;
   render();
-  if (cards.length > 1) return;
-  if (demoing) return;
+  if (cards.length > 1) return play('merge');
+  if (demoing) return play('win', car[0]);
   if (isTarget(q)) return won('SOLVED');
   // 마지막 숫자가 18이 아님: 흔들고 한 단계 되돌림
-  shake(true); brake(true);
+  shake(true); brake(true); play('wrong');
   setTimeout(() => { shake(false); brake(false); cards = history.pop(); clearPick(); busy = false; render(); }, 1000);
 }
 $('ops').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (b) tapOp(b.dataset.op); });
 $('no').addEventListener('click', () => {
   if (busy) return;
-  clearPick();
+  clearPick(); hintText = '';
   if (!answer){ return won('CORRECT'); }
   busy = true; save.streak = 0; save.cur = null; store(); hud();
   render(`<span class="ans">${answer.text} = ${TARGET}</span>`);
   pop('IT WAS POSSIBLE');
-  brake(true);
+  brake(true); play('wrong');
   setTimeout(() => carAway(false), 2600);
+});
+
+/* ---------- 힌트: 지금 숫자들로 18이 되는 가장 쉬운 다음 계산 하나를 알려 줌. 대신 이 차는 연속 횟수에 안 들어감 ---------- */
+let hinted = false, hintText = '';
+const STEP = { '+': 1, '-': 1.6, '*': 2, '/': 2.8 };
+function bestStep(l){
+  let best = null;
+  for (const a of l) for (const b of l) if (a !== b) for (const o of '+-*/'){
+    if (l.indexOf(a) > l.indexOf(b) && (o === '+' || o === '*')) continue;
+    const q = calc(a.q, o, b.q); if (!q) continue;
+    const rest = [...l.filter(c => c !== a && c !== b), { q }], next = rest.length > 1 ? bestStep(rest) : isTarget(q) ? { cost: 0 } : null;
+    if (!next) continue;
+    const cost = STEP[o] + next.cost + (q.d > 1 ? 5 : 0) + (q.n < 0 ? 3 : 0);
+    if (!best || cost < best.cost) best = { a, o, b, cost };
+  }
+  return best;
+}
+$('hint').addEventListener('click', () => {
+  if (busy || demoing) return;
+  const s = bestStep(cards); hinted = true; play('sign'); clearPick();
+  hintText = s ? `<span class="tip">${flat(s.a.q)} ${SIGN[s.o]} ${flat(s.b.q)}</span>` : answer ? 'No way from here.<br>Tap a gray number to take it back' : `This plate can't make ${TARGET}`;
+  render();
 });
 
 /* ---------- 손가락으로 끌기 (카드가 손가락보다 위로 떠서 숫자가 안 가려짐) ---------- */
@@ -388,7 +421,7 @@ function trackSign(x, y){
   drag.far = drag.far === null ? go : Math.max(drag.far, go);
   const free = go >= drag.far - 3 && go <= r.height / 2 + 11, edge = op ? r.width * .15 : 0;
   if (sign.dataset.op !== op && (!op || free) && x > r.left + edge && x < r.right - edge){
-    op = sign.dataset.op;
+    op = sign.dataset.op; play('sign');
     for (const b of $('ops').children) b.classList.toggle('on', b === sign);
   }
   return sign;
@@ -407,7 +440,7 @@ addEventListener('pointermove', e => {
     clearPick();
     for (const c of allCards()){ c.classList.remove('pick', 'new'); delete c.dataset.op; }
     showOps(true);
-    drag.el.classList.add('drag'); loupe(null);
+    drag.el.classList.add('drag'); loupe(null); play('tap');
   }
   // 아주 빠르게 그으면 중간이 비므로 5px 간격으로 채워서 확인
   const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - drag.lx, e.clientY - drag.ly) / 5));
@@ -540,14 +573,49 @@ let garageOpen = false;
 function openGarage(){
   if (garageOpen || drag) return;
   garageOpen = true; calm();
-  const own = save.garage;
-  $('gsum').textContent = `${Object.keys(own).length} of ${CARS.length} cars · ${save.solved} solved`;
-  $('grid').innerHTML = CARS.map(c => {
+  $('garage').classList.remove('hidden'); rest(); showTab('cars');
+}
+let tab = 'cars';
+function showTab(t){
+  tab = t; const own = save.garage, cars = t === 'cars';
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t);
+  $('gsum').textContent = cars ? `${Object.keys(own).length} of ${CARS.length} cars · ${save.solved} solved` : `${Object.keys(save.plates).length} of ${STATES.length} states`;
+  $('grid').className = cars ? '' : 'plates';
+  $('grid').innerHTML = cars ? CARS.map(c => {
     const g = own[c.id], paint = g ? Math.max(0, [...Array(PAINTS).keys()].find(i => g.c >> i & 1) || 0) : 0;
     return `<button class="cell r${c.rare}${g ? '' : ' none'}" data-car="${c.id}"><i class="pic" data-pic="${c.id}:${paint}"></i><b>${c.name}</b><span>${g ? '×' + g.n : RARE[c.rare]}</span>${g && g.fresh ? '<em>NEW</em>' : ''}</button>`;
-  }).join('');
-  $('garage').classList.remove('hidden'); $('grid').scrollTop = 0; rest(); fillPics($('grid'), 300);
+  }).join('') : STATES.map((st, i) => { const n = save.plates[st.id]; return `<div class="st${n ? '' : ' none'}">${plateSvg(st, '', i % 12, 27, 'PL8 18')}<b>${st.name}</b><span>${n ? '×' + n : 'Not found yet'}</span></div>`; }).join('');
+  $('grid').scrollTop = 0; if (cars) fillPics($('grid'), 300);
 }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== tab) showTab(b.dataset.tab); });
+
+/* ---------- 백업: 기록을 파일 하나로 저장하고, 그 파일을 골라 되돌림 ---------- */
+const sizeOf = s => `${Object.keys(s.garage).length} cars · ${Object.keys(s.plates).length} plates · ${s.solved} solved`;
+function ask(title, text, yes, no, go){
+  $('dbox').className = 'none'; $('dbox').dataset.car = '';
+  $('dbox').innerHTML = `<h2>${title}</h2><p>${text}</p>` + (yes ? `<div class="two"><button id="dclose">${no}</button><button class="go" id="dgo">${yes}</button></div>` : '<button id="dclose">OK</button>');
+  if (yes) $('dgo').onclick = go;
+  calm(); $('detail').classList.remove('hidden');
+}
+async function backUp(){
+  const day = new Date(), d = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const f = new File([JSON.stringify({ app: 'plate18', made: d, save })], `plate18-garage-${d}.txt`, { type: 'text/plain' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })){       // 아이폰: 공유 창에서 '파일에 저장'
+    try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function readBackup(f){
+  let next = null;
+  try { const o = f.size < 200000 && JSON.parse(await f.text()); if (o && o.app === 'plate18' && o.save && typeof o.save === 'object') next = migrate(o.save); } catch (e) {}
+  if (!next) return ask('NOT A BACKUP', 'This file is not a Plate 18 backup. Nothing was changed.');
+  ask('RESTORE?', `Now: ${sizeOf(save)}<br>Backup: ${sizeOf(next)}<br><br>The backup replaces what you have now.`, 'RESTORE', 'CANCEL', () => { save = next; store(); location.reload(); });
+}
+$('bsave').addEventListener('click', backUp);
+$('bload').addEventListener('click', () => $('bfile').click());
+$('bfile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readBackup(f); });
+
 function closeGarage(){
   if (!garageOpen) return;
   garageOpen = false; calm();
@@ -583,13 +651,16 @@ $('detail').addEventListener('click', e => {
 /* ---------- 시작 ---------- */
 /* 안 보일 때·첫 화면·30초 동안 손 안 댈 때는 움직임을 멈춤 (발열·배터리) */
 let idle = false, idleTimer = 0;
-const rest = () => $('scene').classList.toggle('stop', document.hidden || !playing || idle || garageOpen);
+const rest = () => SOUND.rest($('scene').classList.toggle('stop', document.hidden || !playing || idle || garageOpen));
 function awake(){ clearTimeout(idleTimer); idle = false; rest(); if (playing && !document.hidden) idleTimer = setTimeout(() => { idle = true; rest(); }, 30000); }
 document.addEventListener('visibilitychange', awake);
 addEventListener('pointerdown', awake);
 
 $('sign').innerHTML = '<small>MAKE</small>' + TARGET;
-$('ver').textContent = VERSION + (save.best ? ' · best streak ' + save.best : '');
+$('ver').textContent = VERSION;
+const showSound = now => { SOUND.set(!save.mute, now); $('snd').textContent = 'SOUND ' + (save.mute ? 'OFF' : 'ON'); };
+showSound(); $('snd').addEventListener('click', () => { save.mute = save.mute ? 0 : 1; store(); showSound(true); });
+addEventListener('click', e => { if (e.target.closest('#start button,#garage button,#menu')) play('tap'); });
 $('log').textContent = self.APP_LOG.map(l => l[0] + '  v' + l[1] + '\n' + l[2]).join('\n\n');
 $('ver').addEventListener('click', () => $('log').classList.toggle('hidden'));
 const resumed = !!save.cur;
